@@ -99,7 +99,7 @@ title: Lightbox | Anthony Toolkits
     { alt: 'Orange petals and leaves.' },
     { alt: 'The flower, a wide crop.' }
 ] %}
-{% set product = ['0000', '0012', '0025', '0037'] %}
+{% set product = ['000', '043', '085', '128'] %}
 
 <section id="image-gallery" class="scroll-mt-20 border-t border-gray-200 px-4 py-16">
     <div class="mx-auto max-w-295">
@@ -120,8 +120,8 @@ title: Lightbox | Anthony Toolkits
                 <h3 class="mb-4 text-xl font-semibold">Product</h3>
                 <div class="grid grid-cols-3 gap-2">
                     {% for frame in product %}
-                    <a class="group block overflow-hidden rounded-xl bg-gray-100 {{ 'col-span-3 aspect-4/3' if loop.first else 'aspect-square' }}" href="/assets/img/headphone/large_{{ frame }}.jpg" data-lightbox-gallery="product" data-thumb="/assets/img/headphone/small_{{ frame }}.webp">
-                        <img class="size-full object-cover transition-transform duration-500 group-hover:scale-105" src="/assets/img/headphone/small_{{ frame }}.webp" alt="Headphones, view {{ loop.index }}" loading="lazy" />
+                    <a class="group block overflow-hidden rounded-xl bg-gray-100 {{ 'col-span-3 aspect-4/3' if loop.first else 'aspect-square' }}" href="/assets/img/watch/frame-{{ frame }}.webp" data-lightbox-gallery="product" data-thumb="/assets/img/watch/frame-{{ frame }}.webp">
+                        <img class="size-full object-cover transition-transform duration-500 group-hover:scale-105" src="/assets/img/watch/frame-{{ frame }}.webp" alt="Watch, view {{ loop.index }}" loading="lazy" />
                     </a>
                     {% endfor %}
                 </div>

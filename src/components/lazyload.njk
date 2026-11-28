@@ -17,16 +17,16 @@ title: Lazyload | Anthony Toolkits
             <span class="js-lazy-counter rounded-full border border-gray-950 bg-gray-950 px-3 py-1 font-mono text-sm text-white">0 loaded</span>
         </div>
         <div class="js-lazy-gallery mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
-            {% for i in range(0, 46, 2) %}
-            {% set frame = ('000' ~ i).slice(-4) %}
-            <div class="relative aspect-502/607 overflow-hidden rounded-2xl bg-gray-100">
-                <img class="js-lazy peer size-full object-cover {{ fade }}" data-src="/assets/img/headphone/small_{{ frame }}.webp" width="502" height="607" alt="Headphone, frame {{ i + 1 }}" />
+            {% for i in range(0, 155, 7) %}
+            {% set frame = ('00' ~ i).slice(-3) %}
+            <div class="relative aspect-square overflow-hidden rounded-2xl bg-gray-100">
+                <img class="js-lazy peer size-full object-cover {{ fade }}" data-src="/assets/img/watch/frame-{{ frame }}.webp" width="800" height="800" alt="Watch, frame {{ i + 1 }}" />
                 <span class="absolute bottom-3 left-3 rounded-full bg-white px-3 py-1 font-mono text-xs text-gray-500 peer-[.is-loaded]:hidden">waiting</span>
                 <span class="absolute bottom-3 left-3 hidden rounded-full bg-gray-950 px-3 py-1 font-mono text-xs text-white peer-[.is-loaded]:block">loaded</span>
             </div>
             {% endfor %}
-            <div class="relative aspect-502/607 overflow-hidden rounded-2xl bg-gray-100">
-                <img class="js-lazy peer size-full object-cover {{ fade }}" data-src="/assets/img/headphone/missing.webp" width="502" height="607" alt="" />
+            <div class="relative aspect-square overflow-hidden rounded-2xl bg-gray-100">
+                <img class="js-lazy peer size-full object-cover {{ fade }}" data-src="/assets/img/watch/missing.webp" width="800" height="800" alt="" />
                 <span class="absolute bottom-3 left-3 rounded-full bg-white px-3 py-1 font-mono text-xs text-gray-500 peer-[.is-error]:hidden">waiting</span>
                 <span class="absolute bottom-3 left-3 hidden rounded-full bg-red-600 px-3 py-1 font-mono text-xs text-white peer-[.is-error]:block">failed</span>
             </div>
@@ -57,14 +57,14 @@ title: Lazyload | Anthony Toolkits
 <section class="px-4 py-16">
     <div class="mx-auto max-w-295">
         <h2 class="mb-2 text-3xl font-bold tracking-tight">Load before showing</h2>
-        <p class="mb-8 max-w-2xl text-gray-600">These frames are hidden, so they never load on scroll. The button loads them all, then shows them, with no blank boxes. Use it for tabs, popups and slides.</p>
+        <p class="mb-8 max-w-2xl text-gray-600">These photos are hidden, so they never load on scroll. The button loads them all, then shows them, with no blank boxes. Use it for tabs, popups and slides.</p>
         <div class="flex flex-wrap items-center gap-4">
-            <button class="js-lazy-reveal {{ button }}" type="button">Show the large frames</button>
+            <button class="js-lazy-reveal {{ button }}" type="button">Show the large photos</button>
             <p class="js-lazy-reveal-status font-mono text-sm text-gray-500">Not loaded yet.</p>
         </div>
         <div class="js-lazy-frames mt-8 hidden grid-cols-2 gap-4 md:grid-cols-4 [&.is-shown]:grid">
-            {% for frame in ['0000', '0012', '0024', '0036'] %}
-            <img class="js-lazy aspect-1004/1214 w-full rounded-2xl bg-gray-100 object-cover" data-src="/assets/img/headphone/large_{{ frame }}.jpg" width="1004" height="1214" alt="Headphone, large frame {{ (frame | int) + 1 }}" />
+            {% for photo in [{ id: 1, h: 1067 }, { id: 3, h: 1600 }, { id: 4, h: 1067 }, { id: 6, h: 587 }] %}
+            <img class="js-lazy aspect-square w-full rounded-2xl bg-gray-100 object-cover" data-src="/assets/img/gallery/photo-{{ photo.id }}.webp" width="1600" height="{{ photo.h }}" alt="Photo {{ photo.id }}" />
             {% endfor %}
         </div>
     </div>
