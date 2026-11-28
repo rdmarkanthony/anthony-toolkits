@@ -65,6 +65,7 @@ import { _stateButton } from "./utils/_stateButton";
 import { _lottie } from "./utils/_lottie";
 import { _googleMap } from "./utils/_googleMap";
 import { _qrCode } from "./utils/_qrCode";
+import { _faviconAnimation } from "./utils/_faviconAnimation";
 import { _peekSlider } from "./utils/_peekSlider";
 import { _snapSlider } from "./utils/_snapSlider";
 import { _scrollbarSlider } from "./utils/_scrollbarSlider";
@@ -144,6 +145,7 @@ Object.assign(window, {
     _lottie,
     _googleMap,
     _qrCode,
+    _faviconAnimation,
     _peekSlider,
     _snapSlider,
     _scrollbarSlider,

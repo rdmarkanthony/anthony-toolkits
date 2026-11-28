@@ -1,0 +1,103 @@
+---
+title: Favicon animation | Anthony Toolkits
+---
+
+{% from "components/atoms/component-page.njk" import pageIntro, scriptUsage %}
+
+{% set button = 'cursor-pointer rounded-full px-5 py-2 font-medium' %}
+
+{{ pageIntro({ label: '_faviconAnimation', title: 'Favicon animation', description: 'The tab icon plays an image sequence. Each frame is drawn once to a small PNG, from an SVG or from files, then swapped on a timer. Look at this tab.' }) }}
+
+<section class="px-4 pb-16">
+    <div class="mx-auto grid max-w-295 gap-4 md:grid-cols-2">
+        {% for card in [{ id: 'svg', title: 'From an SVG', text: 'The logo, the dot goes around. 90 frames made from one SVG function.', theme: 'bg-gray-100' }, { id: 'files', title: 'From files', text: 'Every 3rd watch frame, 57 files.', theme: 'bg-gray-950 text-white' }] %}
+        <div class="flex flex-col gap-6 rounded-3xl p-8 {{ card.theme }}">
+            <div class="flex items-start justify-between gap-6">
+                <div>
+                    <h2 class="mb-2 text-3xl font-bold tracking-tight">{{ card.title }}</h2>
+                    <p class="opacity-60">{{ card.text }}</p>
+                </div>
+                <img class="js-favicon-current size-16 shrink-0 rounded-xl bg-white" data-icon="{{ card.id }}" width="64" alt="" hidden />
+            </div>
+            <div class="js-favicon-frames grid min-h-10 grid-cols-15 gap-1" data-icon="{{ card.id }}"></div>
+            <div class="flex flex-wrap items-center gap-3">
+                <button class="js-favicon-action {{ button }} {{ 'bg-gray-950 text-white' if card.id == 'svg' else 'bg-white text-gray-950' }}" type="button" data-icon="{{ card.id }}" data-action="play">play()</button>
+                <button class="js-favicon-action {{ button }} {{ 'bg-white' if card.id == 'svg' else 'border border-white/30' }}" type="button" data-icon="{{ card.id }}" data-action="pause">pause()</button>
+                <button class="js-favicon-action {{ button }} {{ 'bg-white' if card.id == 'svg' else 'border border-white/30' }}" type="button" data-icon="{{ card.id }}" data-action="stop">stop()</button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+{% set pageScript %}{% raw %}
+// Requirements
+    // JS
+        // src/assets/js/utils/_emitter.js
+        // src/assets/js/utils/_faviconAnimation.js
+
+// the toolkit logo, progress goes 0 to 1, the dot goes around
+const _logo = (progress) => {
+    const _angle = Math.PI / 4 + progress * Math.PI * 2;
+    const _x = (32 + Math.cos(_angle) * 18.4).toFixed(2);
+    const _y = (32 + Math.sin(_angle) * 18.4).toFixed(2);
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+        <rect width="64" height="64" rx="14" fill="#111113" />
+        <rect x="12" y="14" width="34" height="10" rx="5" fill="#fff" />
+        <rect x="24" y="14" width="10" height="36" rx="5" fill="#fff" />
+        <circle cx="${_x}" cy="${_y}" r="6" fill="#5b8fe0" />
+    </svg>`;
+};
+
+const _svgIcon = new _faviconAnimation({
+    svg: _logo,
+    steps: 90, // frames to draw, 3s a turn at 30fps
+    // fps: 30, loop: true, autoplay: true, size: 64, default
+});
+
+// files are path + zero-padded number + .type, starting at 0
+const _fileIcon = new _faviconAnimation({
+    frames: {
+        count: 171,
+        path: '/assets/img/watch/frame-',
+        type: 'webp',
+        // digits: 3, default from the count
+        step: 3, // every 3rd file
+    },
+    fps: 20,
+    autoplay: false,
+    // events: init, play, update, ready, pause, complete (loop: false), stop
+});
+
+// one plays at a time, play() stops the other
+const _icons = { svg: _svgIcon, files: _fileIcon };
+
+document.querySelectorAll('.js-favicon-action').forEach((button) => {
+    button.addEventListener('click', () => _icons[button.dataset.icon][button.dataset.action]());
+});
+
+// the drawn frames and the one in the tab, demo
+Object.entries(_icons).forEach(([name, icon]) => {
+    const _strip = document.querySelector(`.js-favicon-frames[data-icon="${name}"]`);
+    const _current = document.querySelector(`.js-favicon-current[data-icon="${name}"]`);
+
+    icon.on('ready', () => {
+        _strip.replaceChildren(...icon.urls.map((url) => Object.assign(new Image(), { src: url, width: 64, alt: '', className: 'w-full rounded-sm' })));
+    });
+    icon.on('update', () => {
+        _current.hidden = false;
+        _current.src = icon.el.link.href;
+    });
+    icon.on('stop', () => (_current.hidden = true));
+});
+{% endraw %}{% endset %}
+
+{{ scriptUsage({
+    code: pageScript,
+    note: 'No markup, it swaps the page\'s own <code class="font-mono text-sm">&lt;link rel="icon"&gt;</code> while it plays, and <code class="font-mono text-sm">stop()</code> puts it back. Options: <code class="font-mono text-sm">svg(progress)</code> or <code class="font-mono text-sm">frames</code>, <code class="font-mono text-sm">steps</code> (SVG only), <code class="font-mono text-sm">fps</code>, <code class="font-mono text-sm">loop</code>, <code class="font-mono text-sm">autoplay</code>, <code class="font-mono text-sm">size</code>. Methods: <code class="font-mono text-sm">play()</code>, <code class="font-mono text-sm">pause()</code>, <code class="font-mono text-sm">stop()</code>, <code class="font-mono text-sm">destroy()</code>. Frames show as soon as they\'re drawn. Background tabs slow the timer to about once a second, Safari doesn\'t show favicon changes, and with reduced motion it stays on the first frame.'
+}) }}
+
+{% footerscript %}
+<script type="module">{{ pageScript | safe }}</script>
+{% endfooterscript %}
