@@ -10,7 +10,7 @@ title: Favicon animation | Anthony Toolkits
 
 <section class="px-4 pb-16">
     <div class="mx-auto grid max-w-295 gap-4 md:grid-cols-2">
-        {% for card in [{ id: 'svg', title: 'From an SVG', text: 'The logo, the square spins in, then the T and the dot. 120 frames made from one SVG function. Sitewide it plays on load and loops while you\'re on another tab.', theme: 'bg-gray-100' }, { id: 'files', title: 'From files', text: 'Every 3rd watch frame, 57 files.', theme: 'bg-gray-950 text-white' }] %}
+        {% for card in [{ id: 'svg', title: 'From an SVG', text: 'The logo, the square spins in, then the T and the dot. 120 frames made from one SVG function. Sitewide a calm version loops on the page, and this one while you\'re on another tab.', theme: 'bg-gray-100' }, { id: 'files', title: 'From files', text: 'Every 3rd watch frame, 57 files.', theme: 'bg-gray-950 text-white' }] %}
         <div class="flex flex-col gap-6 rounded-3xl p-8 {{ card.theme }}">
             <div class="flex items-start justify-between gap-6">
                 <div>
@@ -37,7 +37,7 @@ title: Favicon animation | Anthony Toolkits
         // src/assets/js/utils/_faviconAnimation.js
 
 // svg(progress) returns the frame for 0 to 1, the toolkit logo is in src/assets/js/modules/_toolkitFavicon.js
-// sitewide it plays once on load, and loops while the tab is hidden
+// sitewide calm(progress) loops on the page, frame(progress) while the tab is hidden
 const _svgIcon = new _faviconAnimation({
     svg: (progress) => _toolkitFavicon.frame(progress),
     steps: 120, // frames to draw, 4s a loop at 30fps
