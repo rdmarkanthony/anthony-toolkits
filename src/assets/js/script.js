@@ -66,6 +66,7 @@ import { _lottie } from "./utils/_lottie";
 import { _googleMap } from "./utils/_googleMap";
 import { _qrCode } from "./utils/_qrCode";
 import { _faviconAnimation } from "./utils/_faviconAnimation";
+import { _toolkitFavicon } from "./modules/_toolkitFavicon";
 import { _peekSlider } from "./utils/_peekSlider";
 import { _snapSlider } from "./utils/_snapSlider";
 import { _scrollbarSlider } from "./utils/_scrollbarSlider";
@@ -146,6 +147,7 @@ Object.assign(window, {
     _googleMap,
     _qrCode,
     _faviconAnimation,
+    _toolkitFavicon,
     _peekSlider,
     _snapSlider,
     _scrollbarSlider,
@@ -164,6 +166,7 @@ _event.resize(() => {
 });
 
 _autoScrollHash();
+_toolkitFavicon.init();
 
 document.addEventListener("click", (e) => {
     if (e.target.closest("#components-directory a")) return _lightbox.close();

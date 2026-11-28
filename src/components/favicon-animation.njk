@@ -10,7 +10,7 @@ title: Favicon animation | Anthony Toolkits
 
 <section class="px-4 pb-16">
     <div class="mx-auto grid max-w-295 gap-4 md:grid-cols-2">
-        {% for card in [{ id: 'svg', title: 'From an SVG', text: 'The logo, the dot goes around. 90 frames made from one SVG function.', theme: 'bg-gray-100' }, { id: 'files', title: 'From files', text: 'Every 3rd watch frame, 57 files.', theme: 'bg-gray-950 text-white' }] %}
+        {% for card in [{ id: 'svg', title: 'From an SVG', text: 'The logo, the square spins in, then the T and the dot. 120 frames made from one SVG function. Sitewide it plays on load and loops while you\'re on another tab.', theme: 'bg-gray-100' }, { id: 'files', title: 'From files', text: 'Every 3rd watch frame, 57 files.', theme: 'bg-gray-950 text-white' }] %}
         <div class="flex flex-col gap-6 rounded-3xl p-8 {{ card.theme }}">
             <div class="flex items-start justify-between gap-6">
                 <div>
@@ -36,23 +36,12 @@ title: Favicon animation | Anthony Toolkits
         // src/assets/js/utils/_emitter.js
         // src/assets/js/utils/_faviconAnimation.js
 
-// the toolkit logo, progress goes 0 to 1, the dot goes around
-const _logo = (progress) => {
-    const _angle = Math.PI / 4 + progress * Math.PI * 2;
-    const _x = (32 + Math.cos(_angle) * 18.4).toFixed(2);
-    const _y = (32 + Math.sin(_angle) * 18.4).toFixed(2);
-
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-        <rect width="64" height="64" rx="14" fill="#111113" />
-        <rect x="12" y="14" width="34" height="10" rx="5" fill="#fff" />
-        <rect x="24" y="14" width="10" height="36" rx="5" fill="#fff" />
-        <circle cx="${_x}" cy="${_y}" r="6" fill="#5b8fe0" />
-    </svg>`;
-};
-
+// svg(progress) returns the frame for 0 to 1, the toolkit logo is in src/assets/js/modules/_toolkitFavicon.js
+// sitewide it plays once on load, and loops while the tab is hidden
 const _svgIcon = new _faviconAnimation({
-    svg: _logo,
-    steps: 90, // frames to draw, 3s a turn at 30fps
+    svg: (progress) => _toolkitFavicon.frame(progress),
+    steps: 120, // frames to draw, 4s a loop at 30fps
+    autoplay: false,
     // fps: 30, loop: true, autoplay: true, size: 64, default
 });
 
@@ -95,7 +84,7 @@ Object.entries(_icons).forEach(([name, icon]) => {
 
 {{ scriptUsage({
     code: pageScript,
-    note: 'No markup, it swaps the page\'s own <code class="font-mono text-sm">&lt;link rel="icon"&gt;</code> while it plays, and <code class="font-mono text-sm">stop()</code> puts it back. Options: <code class="font-mono text-sm">svg(progress)</code> or <code class="font-mono text-sm">frames</code>, <code class="font-mono text-sm">steps</code> (SVG only), <code class="font-mono text-sm">fps</code>, <code class="font-mono text-sm">loop</code>, <code class="font-mono text-sm">autoplay</code>, <code class="font-mono text-sm">size</code>. Methods: <code class="font-mono text-sm">play()</code>, <code class="font-mono text-sm">pause()</code>, <code class="font-mono text-sm">stop()</code>, <code class="font-mono text-sm">destroy()</code>. Frames show as soon as they\'re drawn. Background tabs slow the timer to about once a second, Safari doesn\'t show favicon changes, and with reduced motion it stays on the first frame.'
+    note: 'No markup, it swaps the page\'s own <code class="font-mono text-sm">&lt;link rel="icon"&gt;</code> while it plays, and <code class="font-mono text-sm">stop()</code> puts it back. Options: <code class="font-mono text-sm">svg(progress)</code> or <code class="font-mono text-sm">frames</code>, <code class="font-mono text-sm">steps</code> (SVG only), <code class="font-mono text-sm">fps</code>, <code class="font-mono text-sm">loop</code>, <code class="font-mono text-sm">autoplay</code>, <code class="font-mono text-sm">size</code>. Methods: <code class="font-mono text-sm">play()</code>, <code class="font-mono text-sm">pause()</code>, <code class="font-mono text-sm">stop()</code>, <code class="font-mono text-sm">destroy()</code>. Frames show as soon as they\'re drawn. The timer runs in a worker, so it keeps its pace in background tabs (setInterval if a CSP blocks workers). Safari doesn\'t show favicon changes, and with reduced motion it stays on the first frame.'
 }) }}
 
 {% footerscript %}

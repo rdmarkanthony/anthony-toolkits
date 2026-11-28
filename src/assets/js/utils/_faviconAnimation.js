@@ -3,8 +3,18 @@ import { _emitter } from "./_emitter";
 // animates the tab icon, each frame drawn once to a small png, then swapped on a timer
 // usage: new _faviconAnimation({ svg: (progress) => "<svg>...</svg>", steps, fps, loop, autoplay, size, events })
 // or files: new _faviconAnimation({ frames: { count, path, type, digits, step }, fps })
-// one plays at a time, play() stops the other; safari keeps the first icon, reduced motion shows the first frame
+// one plays at a time, play() stops the other; safari keeps the first icon, reduced motion shows the first frame (last with loop: false)
 let _active = null;
+
+// a worker timer keeps its pace in background tabs, setInterval there drops to once a second
+const _createTimer = () => {
+    try {
+        const _code = "let t; onmessage = (e) => { clearInterval(t); if (e.data) t = setInterval(() => postMessage(0), e.data); };";
+        return new Worker(URL.createObjectURL(new Blob([_code], { type: "text/javascript" })));
+    } catch {
+        return null;
+    }
+};
 
 export class _faviconAnimation extends _emitter {
     constructor(props = {}) {
@@ -23,6 +33,7 @@ export class _faviconAnimation extends _emitter {
         this.elapsed = 0;
         this.start = 0;
         this.timer = null;
+        this.worker = null;
         this.playing = false;
         this.drawing = false;
         this.ready = false;
@@ -121,14 +132,20 @@ export class _faviconAnimation extends _emitter {
 
         this.attach();
 
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return this.show(0);
+        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return this.show(this.loop ? 0 : this.steps - 1);
 
         this.playing = true;
         this.start = performance.now() - this.elapsed;
         this.prepare();
 
-        // setInterval, rAF stops in background tabs
-        this.timer = setInterval(() => this.tick(), 1000 / this.fps);
+        // not rAF, it stops in background tabs; setInterval if a worker isn't allowed (csp)
+        this.worker ??= _createTimer();
+        if (this.worker) {
+            this.worker.onmessage = () => this.tick();
+            this.worker.postMessage(1000 / this.fps);
+        } else {
+            this.timer = setInterval(() => this.tick(), 1000 / this.fps);
+        }
         this.tick();
 
         this.emit("play");
@@ -166,6 +183,7 @@ export class _faviconAnimation extends _emitter {
     pause() {
         if (!this.playing) return;
 
+        this.worker?.postMessage(0);
         clearInterval(this.timer);
         this.timer = null;
         this.playing = false;
@@ -186,6 +204,8 @@ export class _faviconAnimation extends _emitter {
     destroy() {
         this.stop();
         this.destroyed = true;
+        this.worker?.terminate();
+        this.worker = null;
         this.urls = [];
         this.el.link = null;
         this.el.canvas = null;
