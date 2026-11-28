@@ -10,10 +10,10 @@ title: Canvas | Scrolling Animation | Anthony Toolkits
 <section class="px-4 py-16">
     <div class="mx-auto max-w-295">
         <h2 class="mb-2 text-3xl font-bold tracking-tight">The frames</h2>
-        <p class="mb-8 max-w-2xl text-gray-600">50 JPGs named <code class="font-mono text-sm">large_0000.jpg</code> to <code class="font-mono text-sm">large_0049.jpg</code>, and a half-size WebP set <code class="font-mono text-sm">small_0000.webp</code> for phones. Only the frames near the current one stay loaded, decoded ahead so drawing one is instant.</p>
-        <ul class="grid grid-cols-10 gap-1">
-            {% for i in range(0, 50) %}
-            <li><img class="w-full" src="/assets/img/headphone/large_{{ i | pad(4) }}.jpg" alt="" loading="lazy" /></li>
+        <p class="mb-8 max-w-2xl text-gray-600">171 WebPs named <code class="font-mono text-sm">frame-000.webp</code> to <code class="font-mono text-sm">frame-170.webp</code>, every other one on phones. Only the frames near the current one stay loaded, decoded ahead so drawing one is instant.</p>
+        <ul class="grid grid-cols-10 gap-1 md:grid-cols-19">
+            {% for i in range(0, 171) %}
+            <li><img class="w-full" src="/assets/img/watch/frame-{{ i | pad(3) }}.webp" alt="" loading="lazy" /></li>
             {% endfor %}
         </ul>
         <p class="mt-16 flex animate-bounce items-center gap-1 text-sm font-medium">Scroll down {{ angle('down') }}</p>
@@ -23,7 +23,7 @@ title: Canvas | Scrolling Animation | Anthony Toolkits
 <section class="js-canvas-section relative min-h-[300vh]">
     <div class="sticky top-(--header-height) flex h-[calc(100vh-var(--header-height,0px))] items-center justify-center p-6">
         <canvas class="js-canvas"></canvas>
-        <p class="absolute right-6 bottom-6 rounded-full bg-white px-4 py-2 font-mono text-sm shadow-md">Frame <span class="js-canvas-frame">1</span> / 50</p>
+        <p class="absolute right-6 bottom-6 rounded-full bg-white px-4 py-2 font-mono text-sm shadow-md">Frame <span class="js-canvas-frame">1</span> / 171</p>
     </div>
 </section>
 
@@ -48,19 +48,16 @@ title: Canvas | Scrolling Animation | Anthony Toolkits
 const _canvas = new _canvasBanner({
     target: document.querySelector('.js-canvas'),
     assets: {
-        count: 50,
-        path: '/assets/img/headphone/large_',
-        // type: 'jpg', default
-        digits: 4, // zero-padding, default from the count
-        size: [1004, 1214], // [width, height], for the ratio
+        count: 171,
+        path: '/assets/img/watch/frame-',
+        type: 'webp', // default jpg
+        // digits: 3, zero-padding, default from the count
+        size: [800, 800], // [width, height], for the ratio
         resizeMode: 'contain', // width (default), height or contain
         // step: 1, every nth frame, the last is always kept
         // buffer: 20, frames kept loaded around the current one
         // path, type, size, step, buffer below 768px or on media
         mobile: {
-            path: '/assets/img/headphone/small_',
-            type: 'webp',
-            size: [502, 607],
             step: 2,
         },
     },

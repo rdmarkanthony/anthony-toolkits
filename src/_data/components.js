@@ -131,6 +131,7 @@ export default [
         category: "Utilities",
         items: [
             { label: "Countdown timer", url: "/components/countdown-timer/", description: "Countdown to a date and time.", utils: "_countdownTimer · _rollingDigit", ready: true },
+            { label: "Favicon animation", url: "/components/favicon-animation/", description: "The tab icon plays an image sequence, drawn from an SVG or from files.", utils: "_faviconAnimation", ready: true },
             { label: "Google Map", url: "/components/google-map/", description: "Markers, popups and a custom theme, with a location list that flies to each place.", utils: "_googleMap", ready: true },
             { label: "QR code", url: "/components/qr-code/", description: "QR codes for links or Wi-Fi, saved as PNG or SVG.", utils: "_qrCode", ready: true },
             { label: "Share", url: "/components/share/", description: "Share links, a copy link button and the phone share sheet.", utils: "_share", ready: true },

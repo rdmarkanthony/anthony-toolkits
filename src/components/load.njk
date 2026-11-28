@@ -52,8 +52,8 @@ title: Load | Anthony Toolkits
                     <img class="js-load-image hidden aspect-video w-full rounded-md object-cover" width="640" height="360" alt="Sample" />
                     {% elif row.id == 'images' %}
                     <div class="flex items-center gap-4">
-                        <div class="grid aspect-502/607 w-28 shrink-0 place-items-center overflow-hidden rounded-md bg-gray-50">
-                            <img class="js-load-frame hidden size-full object-cover" width="502" height="607" alt="Headphones turning" />
+                        <div class="grid aspect-square w-28 shrink-0 place-items-center overflow-hidden rounded-md bg-gray-50">
+                            <img class="js-load-frame hidden size-full object-cover" width="800" height="800" alt="Watch turning" />
                             <p class="js-load-percent font-mono text-sm text-gray-500">0%</p>
                         </div>
                         <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-gray-200">
@@ -143,7 +143,7 @@ const _runs = {
     },
 
     async images() {
-        const _frames = Array.from({ length: 50 }, (_, i) => `/assets/img/headphone/small_${String(i).padStart(4, '0')}.webp`);
+        const _frames = Array.from({ length: 57 }, (_, i) => `/assets/img/watch/frame-${String(i * 3).padStart(3, '0')}.webp`);
         const _bar = document.querySelector('.js-load-bar');
         const _percent = document.querySelector('.js-load-percent');
 
