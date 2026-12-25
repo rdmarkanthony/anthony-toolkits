@@ -27,6 +27,11 @@
         background: #000;
     }
 
+    /* no double tap zoom */
+    .vidkit video {
+        touch-action: manipulation;
+    }
+
     .vidkit-layer {
         position: absolute;
         inset: 0;
@@ -252,6 +257,37 @@
         margin: 0 0.375rem;
     }
 
+    /* time under the mouse */
+    .vidkit-hint {
+        position: absolute;
+        bottom: calc(100% + 0.75rem);
+        left: 0;
+        padding: 0.375rem 0.5rem;
+        translate: -50% 0.25rem;
+        border-radius: min(var(--vidkit-radius), 0.5rem);
+        background: var(--vidkit-bg);
+        color: var(--vidkit-text);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        backdrop-filter: blur(1rem);
+        opacity: 0;
+        pointer-events: none;
+        transition:
+            opacity 0.15s,
+            translate 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .vidkit-scrubbing .vidkit-hint {
+        translate: -50% 0;
+        opacity: 1;
+    }
+    @media (hover: hover) {
+        .vidkit-progress:hover .vidkit-hint:not(:empty) {
+            translate: -50% 0;
+            opacity: 1;
+        }
+    }
+
     /* wavy progress, the line is drawn by the script */
     [data-vidkit-progress="wave"] .vidkit-progress .vidkit-fill {
         background: none;
@@ -315,8 +351,78 @@
         visibility: visible;
         transition-delay: 0s;
     }
-    .vidkit-bar:has(.vidkit-menu[data-open]) .vidkit-panel {
+    .vidkit-bar:has(.vidkit-menu[data-open]) :is(.vidkit-panel, .vidkit-hint) {
         display: none;
+    }
+
+    /* captions, above the bar while it shows */
+    .vidkit-cc {
+        position: relative;
+    }
+    .vidkit-cc::after {
+        position: absolute;
+        bottom: 0.1875rem;
+        left: calc(50% - 0.5rem);
+        width: 1rem;
+        height: 0.125rem;
+        border-radius: 9999px;
+        background: var(--vidkit-accent);
+        content: "";
+        scale: 0 1;
+        transition: scale 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .vidkit-cc[aria-pressed="true"]::after {
+        scale: 1;
+    }
+    .vidkit-caption {
+        position: absolute;
+        inset: auto 0 3.75rem;
+        padding: 0 1rem;
+        color: #fff;
+        font-size: clamp(0.875rem, 2.5cqi, 2rem);
+        line-height: 1.5;
+        text-align: center;
+        text-wrap: balance;
+        white-space: pre-line;
+        transition: translate 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .vidkit-idle .vidkit-caption {
+        translate: 0 2.5rem;
+    }
+    .vidkit-caption span {
+        padding: 0.125em 0.4em;
+        border-radius: 0.25em;
+        background: rgb(0 0 0 / 0.75);
+        box-decoration-break: clone;
+        -webkit-box-decoration-break: clone;
+    }
+
+    /* skipped seconds, on the side that was tapped */
+    .vidkit-skip {
+        position: absolute;
+        inset: 0 0 0 auto;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 0.5rem;
+        width: 38%;
+        border-radius: 100% 0 0 100% / 50% 0 0 50%;
+        background: rgb(0 0 0 / 0.4);
+        color: #fff;
+        font-weight: 600;
+        opacity: 0;
+    }
+    .vidkit-skip[data-side="-1"] {
+        inset: 0 auto 0 0;
+        border-radius: 0 100% 100% 0 / 0 50% 50% 0;
+    }
+    .vidkit-skip svg {
+        width: 1.75rem;
+        height: 1.75rem;
+        margin: 0 auto;
+    }
+    .vidkit-skip[data-side="-1"] svg {
+        rotate: 180deg;
     }
 
     /* more menu, in the corner over the bar */
@@ -472,6 +578,9 @@
         .vidkit-bar,
         .vidkit-big,
         .vidkit-panel,
+        .vidkit-hint,
+        .vidkit-caption,
+        .vidkit-cc::after,
         .vidkit-menu {
             transition-property: opacity, visibility;
         }

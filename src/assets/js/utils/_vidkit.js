@@ -4,10 +4,11 @@ import { _rangeSlider } from "./_rangeSlider";
 import { _dropdown } from "./_dropdown";
 
 // our own video player: controls on a _videoPlayer's video (mp4, blob, m3u8, live), styles in vidkit.css
-// usage: new _vidkit({ player, theme, accent, progress, controls, more, speeds, events }) in the player's afterInit
+// usage: new _vidkit({ player, theme, accent, progress, captions, skip, controls, more, speeds, events }) in the player's afterInit
 // controls and more (the menu): which ones and their order, theme: "dark" (default), "light" or your own, accent: any css color
 // progress: "wave" makes the played part wave while playing, a straight line by default
-// keys: space or k, arrows, m, f. player.destroy() removes the controls too
+// captions: a .vtt file on the same domain, skip: seconds for a double tap on a side and the j and l keys, 0 turns it off
+// keys: space or k, arrows, j, l, m, c, f. player.destroy() removes the controls too
 // icons and labels: override with Object.assign(_vidkit.labels, {...})
 const _svg = (paths, name) => `<svg data-icon="${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 
@@ -94,6 +95,8 @@ export class _vidkit extends _emitter {
         muted: _mutedIcon,
         expand: _expandIcon,
         collapse: _collapseIcon,
+        captions: '<path d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M10.5 10.6a2 2 0 1 0 0 2.8M17 10.6a2 2 0 1 0 0 2.8"/>',
+        skip: '<path d="m5 6 6 6-6 6M13 6l6 6-6 6"/>',
         more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/>',
     };
 
@@ -105,6 +108,8 @@ export class _vidkit extends _emitter {
         unmute: "Unmute",
         progress: "Seek",
         volume: "Volume",
+        captions: "Captions",
+        seconds: "seconds",
         more: "More",
         speed: "Speed",
         loop: "Loop",
@@ -114,7 +119,7 @@ export class _vidkit extends _emitter {
         live: "Live",
     };
 
-    constructor({ player, theme = null, accent = null, progress = null, controls = ["play", "time", "progress", "volume", "more", "fullscreen"], more = ["speed", "loop", "pip"], speeds = [0.5, 1, 1.25, 1.5, 2], events } = {}) {
+    constructor({ player, theme = null, accent = null, progress = null, captions = null, skip = 10, controls = ["play", "time", "progress", "volume", "captions", "more", "fullscreen"], more = ["speed", "loop", "pip"], speeds = [0.5, 1, 1.25, 1.5, 2], events } = {}) {
         super(events);
 
         this.player = player ?? null;
@@ -123,6 +128,8 @@ export class _vidkit extends _emitter {
         this.theme = theme;
         this.accent = accent;
         this.line = progress;
+        this.captions = captions;
+        this.skipBy = skip;
         this.controls = controls;
         this.more = more;
         this.speeds = speeds;
@@ -133,6 +140,8 @@ export class _vidkit extends _emitter {
         this.menu = null;
         this.menuTimer = null;
         this.menuOpen = false;
+        this.track = null;
+        this.tapped = { side: 0, time: 0, total: 0, timer: null };
 
         this.isLive = false;
         this.isScrubbing = false;
@@ -203,6 +212,7 @@ export class _vidkit extends _emitter {
             time: () => this.createTime(),
             progress: () => this.createProgress(),
             volume: () => this.createVolume(),
+            captions: () => this.createCaptions(),
             more: () => this.createMore(),
             fullscreen: () => this.createFullscreen(),
         };
@@ -211,7 +221,9 @@ export class _vidkit extends _emitter {
             if (_control) this.el.bar.append(_control);
         });
 
-        this.el.layer.append(this.el.big, this.el.bar);
+        this.el.skip = _el("div", "vidkit-skip", `${_svg(_vidkit.icons.skip, "skip")}<span></span>`);
+
+        this.el.layer.append(this.el.big, this.el.skip, ...(this.el.caption ? [this.el.caption] : []), this.el.bar);
         this.target.append(this.el.layer);
     }
 
@@ -259,6 +271,11 @@ export class _vidkit extends _emitter {
             this.wave.reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
         }
 
+        // the time under the mouse or the dragging finger
+        this.el.hint = _el("span", "vidkit-hint");
+        _slider.append(this.el.hint);
+        ["pointerdown", "pointermove"].forEach((name) => _slider.addEventListener(name, (e) => this.hint(e), { signal: this.abort.signal }));
+
         this.progress = new _rangeSlider({
             target: _slider,
             events: {
@@ -282,6 +299,26 @@ export class _vidkit extends _emitter {
         _panel.append(_slider);
         _wrap.append(this.el.mute, _panel);
         return _wrap;
+    }
+
+    // drawn by us, so they look the same everywhere and stay above the bar
+    createCaptions() {
+        if (!this.captions) return null;
+
+        this.el.track = document.createElement("track");
+        this.el.track.kind = "captions";
+        this.el.track.label = _vidkit.labels.captions;
+        this.el.track.src = this.captions;
+        this.video.append(this.el.track);
+        this.track = this.el.track.track;
+        this.track.mode = "disabled";
+
+        this.el.caption = _el("div", "vidkit-caption");
+        this.el.caption.dir = "auto";
+        this.el.captions = this.button("vidkit-btn vidkit-cc", ["captions"], () => this.toggleCaptions());
+        this.el.captions.setAttribute("aria-label", _vidkit.labels.captions);
+        this.el.captions.setAttribute("aria-pressed", "false");
+        return this.el.captions;
     }
 
     createMore() {
@@ -380,7 +417,7 @@ export class _vidkit extends _emitter {
         _on("play waiting", () => this.loading(!this.video.paused && this.video.readyState < 3));
         _on("playing canplay pause", () => this.loading(false));
 
-        _on("click", () => this.press());
+        _on("click", (e) => this.press(e));
 
         _on(
             "pointerdown pointermove",
@@ -398,6 +435,13 @@ export class _vidkit extends _emitter {
         _on("keydown", (e) => this.key(e), this.target);
         _on("fullscreenchange", () => this.updateState(), document);
 
+        if (this.track) {
+            _on("cuechange", () => this.updateCaption(), this.track);
+            // iphone's own full screen only shows its own captions
+            _on("webkitbeginfullscreen", () => this.track.mode === "hidden" && (this.track.mode = "showing"));
+            _on("webkitendfullscreen", () => this.track.mode === "showing" && (this.track.mode = "hidden"));
+        }
+
         this.onError = () => this.loading(false);
         this.onDestroy = () => this.destroy();
         this.player.on("error", this.onError);
@@ -408,12 +452,76 @@ export class _vidkit extends _emitter {
         this.video.paused ? this.player.play() : this.player.pause();
     }
 
-    // a tap on a playing video shows or hides the bar, a click plays or pauses
-    press() {
+    // a double tap on a side skips, so a single tap there waits a bit
+    press(e) {
         // that click only closed the menu
         if (this.menuOpen) return;
+
+        const _rect = this.target.getBoundingClientRect();
+        const _x = (e.clientX - _rect.left) / _rect.width;
+        const _side = _x < 1 / 3 ? -1 : _x > 2 / 3 ? 1 : 0;
+        if (this.pointer === "mouse" || !_side || !this.canSkip) return this.tap();
+
+        const { side, time, total, timer } = this.tapped;
+        const _again = side === _side && e.timeStamp - time < (total ? 700 : 300);
+        clearTimeout(timer);
+        Object.assign(this.tapped, { side: _side, time: e.timeStamp });
+
+        if (_again) return this.skip(_side);
+        this.tapped.total = 0;
+        this.tapped.timer = setTimeout(() => this.tap(), 300);
+    }
+
+    // a tap on a playing video shows or hides the bar, a click plays or pauses
+    tap() {
         if (this.pointer === "mouse" || this.video.paused) return this.toggle();
         this.isIdle ? this.wake() : this.target.classList.add("vidkit-idle");
+    }
+
+    get canSkip() {
+        return this.skipBy > 0 && this.duration > 0;
+    }
+
+    // more skips in a row add up
+    skip(side) {
+        const { skip } = this.el;
+        const _going = skip.getAnimations().length && Number(skip.dataset.side) === side;
+        this.tapped.total = (_going ? this.tapped.total : 0) + this.skipBy;
+        this.seek(this.time + side * this.skipBy);
+
+        skip.dataset.side = side;
+        skip.lastElementChild.textContent = `${this.tapped.total} ${_vidkit.labels.seconds}`;
+        skip.getAnimations().forEach((animation) => animation.cancel());
+        skip.animate({ opacity: [_going ? 1 : 0, 1, 1, 0], offset: [0, 0.15, 0.7, 1] }, 700);
+    }
+
+    hint(e) {
+        if (!this.duration) return;
+        const { hint } = this.el;
+        const _rect = this.progress.target.getBoundingClientRect();
+        hint.textContent = _time(this.progress.valueAt(e));
+
+        const _half = hint.offsetWidth / 2;
+        hint.style.left = `${_clamp(e.clientX - _rect.left, _half, _rect.width - _half)}px`;
+    }
+
+    toggleCaptions() {
+        this.track.mode = this.track.mode === "disabled" ? "hidden" : "disabled";
+        this.el.captions.setAttribute("aria-pressed", String(this.track.mode !== "disabled"));
+        this.updateCaption();
+    }
+
+    updateCaption() {
+        const _cues = this.track.mode === "disabled" ? [] : [...(this.track.activeCues ?? [])];
+        this.el.caption.replaceChildren(
+            ..._cues.map((cue) => {
+                const _line = _el("p", "");
+                const _text = document.createElement("span");
+                _text.append(cue.getCueAsHTML());
+                _line.append(_text);
+                return _line;
+            })
+        );
     }
 
     key(e) {
@@ -431,6 +539,10 @@ export class _vidkit extends _emitter {
             else this.setVolume((this.video.muted ? 0 : this.video.volume) + _step * 0.05);
         } else if (_key === "k" || (_key === " " && !e.target.closest("button"))) {
             if (!e.repeat) this.toggle();
+        } else if ((_key === "j" || _key === "l") && this.canSkip) {
+            this.skip(_key === "j" ? -1 : 1);
+        } else if (_key === "c" && this.track) {
+            if (!e.repeat) this.toggleCaptions();
         } else if (_key === "m") {
             if (!e.repeat) this.mute();
         } else if (_key === "f" && this.el.fullscreen) {
@@ -641,6 +753,7 @@ export class _vidkit extends _emitter {
 
         clearTimeout(this.timer);
         clearTimeout(this.menuTimer);
+        clearTimeout(this.tapped.timer);
         cancelAnimationFrame(this.frame);
         Object.values(this.morphs).forEach(({ frame }) => cancelAnimationFrame(frame));
         this.abort.abort();
@@ -653,6 +766,7 @@ export class _vidkit extends _emitter {
 
         if (document.fullscreenElement === this.target) document.exitFullscreen();
         this.el.layer.remove();
+        this.el.track?.remove();
         this.video.controls = this.player.controls;
         this.target.classList.remove("vidkit", "vidkit-idle", "vidkit-live", "vidkit-buffering", "vidkit-scrubbing");
         ["tabindex", "role", "aria-label"].forEach((name) => this.target.removeAttribute(name));

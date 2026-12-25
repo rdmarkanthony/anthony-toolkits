@@ -14,7 +14,7 @@ title: Vidkit | Anthony Toolkits
 {% endraw %}{% endset %}
 {% styles %}<style>{{ themeCSS | safe }}</style>{% endstyles %}
 
-{{ pageIntro({ label: '_vidkit · _videoPlayer', title: 'Vidkit (beta)', description: 'For special cases and still in progress, use <a class="underline" href="/components/video-player/">Video player</a> for most projects. Our own video player, the same in every browser, for MP4, blob and HLS (<code class="font-mono text-base">.m3u8</code>) videos. Space, arrows, M and F work once the player has focus.' }) }}
+{{ pageIntro({ label: '_vidkit · _videoPlayer', title: 'Vidkit (beta)', description: 'For special cases and still in progress, use <a class="underline" href="/components/video-player/">Video player</a> for most projects. Our own video player, the same in every browser, for MP4, blob and HLS (<code class="font-mono text-base">.m3u8</code>) videos. Space, arrows, J, L, M, C and F work once the player has focus, and a double tap on a side skips 10 seconds.' }) }}
 
 {% set video = '/assets/video/sample.mp4' %}
 {% set videoHls = '/assets/video/sample/index.m3u8' %}
@@ -25,7 +25,8 @@ title: Vidkit | Anthony Toolkits
         title: 'Basic',
         players: [
             { label: 'MP4, with a poster', note: '.mp4', src: video, poster: poster },
-            { label: 'HLS', note: '.m3u8', src: videoHls }
+            { label: 'HLS', note: '.m3u8', src: videoHls },
+            { label: 'Captions', attrs: 'data-vidkit-captions="/assets/video/sample.vtt"', note: '.vtt', src: video, poster: poster }
         ]
     },
     {
@@ -95,6 +96,9 @@ title: Vidkit | Anthony Toolkits
 
 <!-- a wavy progress line -->
 <div class="relative aspect-video bg-black" data-vidkit="/assets/video/name.mp4" data-vidkit-progress="wave"></div>
+
+<!-- captions, the file has to be on the same domain -->
+<div class="relative aspect-video bg-black" data-vidkit="/assets/video/name.mp4" data-vidkit-captions="/assets/video/name.vtt"></div>
 {% endraw %}{% endset %}
 
 {% set pageScript %}{% raw %}
@@ -114,10 +118,10 @@ title: Vidkit | Anthony Toolkits
         // src/assets/css/components/vidkit.css
 
 document.querySelectorAll('[data-vidkit]').forEach((target) => {
-    const { vidkit, poster, vidkitTheme, vidkitAccent, vidkitProgress } = target.dataset;
+    const { vidkit, poster, vidkitTheme, vidkitAccent, vidkitProgress, vidkitCaptions } = target.dataset;
 
     const _player = new _videoPlayer({ target, src: vidkit, poster });
-    new _vidkit({ player: _player, theme: vidkitTheme, accent: vidkitAccent, progress: vidkitProgress });
+    new _vidkit({ player: _player, theme: vidkitTheme, accent: vidkitAccent, progress: vidkitProgress, captions: vidkitCaptions });
 });
 
 // a blob from a file input
@@ -166,7 +170,9 @@ new _vidkit({
     theme: 'light',
     accent: '#fb7185',
     progress: 'wave',
-    controls: ['play', 'progress', 'more', 'fullscreen'],
+    captions: '/assets/video/name.vtt',
+    skip: 15,
+    controls: ['play', 'progress', 'captions', 'more', 'fullscreen'],
     more: ['speed', 'pip'],
     speeds: [1, 1.5, 2],
 });
@@ -184,7 +190,7 @@ Object.assign(_vidkit.icons, { play: '<path d="..." />' });
     code: pageScript,
     note: 'The controls go on a <code class="font-mono text-sm">_videoPlayer</code>, so its events, state classes, <code class="font-mono text-sm">play()</code> and <code class="font-mono text-sm">pause()</code> work as usual. <code class="font-mono text-sm">player.destroy()</code> removes the controls too.',
     more: [
-        { title: 'Control options', note: 'All optional. <code class="font-mono text-sm">controls</code> picks the buttons and their order, <code class="font-mono text-sm">more</code> does the same for its menu: speed, loop and pip (picture in picture, hidden where the browser doesn\'t support it). Live streams show a live badge instead of the time and progress.', code: controlsScript }
+        { title: 'Control options', note: 'All optional. <code class="font-mono text-sm">controls</code> picks the buttons and their order, <code class="font-mono text-sm">more</code> does the same for its menu: speed, loop and pip (picture in picture, hidden where the browser doesn\'t support it). <code class="font-mono text-sm">skip</code> is how many seconds a double tap, J or L moves, 0 turns it off. Live streams show a live badge instead of the time and progress.', code: controlsScript }
     ]
 }) }}
 
