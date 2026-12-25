@@ -54,30 +54,41 @@
         grid-area: 1 / 1;
     }
 
-    /* big play */
+    /* big play on a dim glow, turns into pause and fades out */
     .vidkit-big {
         position: absolute;
         top: 50%;
         left: 50%;
-        width: 4.5rem;
-        height: 4.5rem;
+        width: 5rem;
+        height: 5rem;
         translate: -50% -50%;
-        border-radius: var(--vidkit-radius);
-        background: var(--vidkit-bg);
-        backdrop-filter: blur(1rem);
+        border-radius: 9999px;
+        color: var(--vidkit-bar-text);
         pointer-events: auto;
         transition:
-            opacity 0.25s,
+            opacity 0.15s,
             scale 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-            visibility 0.25s;
+            visibility 0.15s;
+    }
+    .vidkit-big::before {
+        position: absolute;
+        inset: -3.5rem;
+        z-index: -1;
+        background: radial-gradient(closest-side, color-mix(in srgb, var(--vidkit-dim) 75%, transparent), color-mix(in srgb, var(--vidkit-dim) 55%, transparent) 30%, color-mix(in srgb, var(--vidkit-dim) 18%, transparent) 65%, transparent);
+        content: "";
+        pointer-events: none;
     }
     .vidkit-big svg {
-        scale: 1.6;
+        scale: 2.64;
     }
     :is(.video-playing, .vidkit-scrubbing, .vidkit-buffering) > .vidkit-layer > .vidkit-big {
         opacity: 0;
         visibility: hidden;
-        scale: 0.8;
+        scale: 0.9;
+    }
+    .video-playing:not(.vidkit-buffering) > .vidkit-layer > .vidkit-big {
+        transition-duration: 0.25s;
+        transition-delay: 0.2s;
     }
 
     /* loading, waits a bit so short stops don't flash it */
@@ -151,7 +162,7 @@
             background: color-mix(in srgb, currentColor 14%, transparent);
         }
         .vidkit-big:hover {
-            scale: 1.06;
+            scale: 1.1;
         }
     }
 
@@ -373,8 +384,8 @@
             display: none;
         }
         .vidkit-big {
-            width: 4rem;
-            height: 4rem;
+            width: 4.5rem;
+            height: 4.5rem;
         }
         /* a row, a column is taller than the player */
         .vidkit-menu {

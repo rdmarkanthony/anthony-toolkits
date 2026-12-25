@@ -106,7 +106,7 @@ export class _vidkit extends _emitter {
         this.timer = null;
         this.frame = null;
         this.wave = { path: null, width: 0, level: 0, last: 0 };
-        this.morph = { path: null, amount: 0, to: 0, frame: null };
+        this.morph = { paths: [], amount: 0, to: 0, frame: null };
         this.abort = new AbortController();
 
         if (this.video) this.init();
@@ -155,11 +155,11 @@ export class _vidkit extends _emitter {
 
     create() {
         this.el.layer = _el("div", "vidkit-layer", '<span class="vidkit-loader"></span>');
-        this.el.big = this.button("vidkit-big", ["play"], () => this.toggle());
+        this.el.big = this.playButton("vidkit-big", ["play"]);
         this.el.bar = _el("div", "vidkit-bar");
 
         const _create = {
-            play: () => this.createPlay(),
+            play: () => (this.el.play = this.playButton("vidkit-btn", ["play", "pause"])),
             time: () => this.createTime(),
             progress: () => this.createProgress(),
             volume: () => this.createVolume(),
@@ -189,16 +189,16 @@ export class _vidkit extends _emitter {
     }
 
     // your own play or pause icon swaps instead of morphing
-    createPlay() {
+    playButton(className, icons) {
         const { play, pause } = _vidkit.icons;
         const _morphs = play === _playIcon && pause === _pauseIcon;
 
-        this.el.play = this.button("vidkit-btn", _morphs ? [] : ["play", "pause"], () => this.toggle());
+        const _button = this.button(className, _morphs ? [] : icons, () => this.toggle());
         if (_morphs) {
-            this.el.play.innerHTML = _svg(`<path d="${_morphPath(0)}" fill="currentColor"/>`, "morph");
-            this.morph.path = this.el.play.querySelector("path");
+            _button.innerHTML = _svg(`<path d="${_morphPath(0)}" fill="currentColor"/>`, "morph");
+            this.morph.paths.push(_button.querySelector("path"));
         }
-        return this.el.play;
+        return _button;
     }
 
     createTime() {
@@ -449,8 +449,8 @@ export class _vidkit extends _emitter {
 
     // turns back from where it is when pressed midway
     morphTo(to) {
-        const { path, amount } = this.morph;
-        if (!path || this.morph.to === to) return;
+        const { paths, amount } = this.morph;
+        if (!paths.length || this.morph.to === to) return;
         this.morph.to = to;
 
         const _start = performance.now();
@@ -458,7 +458,7 @@ export class _vidkit extends _emitter {
         const _draw = () => {
             const _progress = _duration ? Math.min((performance.now() - _start) / _duration, 1) : 1;
             this.morph.amount = amount + (to - amount) * (1 - (1 - _progress) ** 3);
-            path.setAttribute("d", _morphPath(this.morph.amount));
+            paths.forEach((path) => path.setAttribute("d", _morphPath(this.morph.amount)));
             if (_progress < 1) this.morph.frame = requestAnimationFrame(_draw);
         };
 
@@ -535,8 +535,7 @@ export class _vidkit extends _emitter {
         const _playing = !paused || (this.isScrubbing && this.resume);
         const _full = document.fullscreenElement === this.target;
 
-        this.el.big.setAttribute("aria-label", labels.play);
-        this.el.play?.setAttribute("aria-label", _playing ? labels.pause : labels.play);
+        [this.el.big, this.el.play].forEach((button) => button?.setAttribute("aria-label", _playing ? labels.pause : labels.play));
         this.morphTo(Number(_playing));
         this.el.mute?.setAttribute("aria-label", _silent ? labels.unmute : labels.mute);
         this.el.fullscreen?.setAttribute("aria-label", _full ? labels.exitFullscreen : labels.fullscreen);
