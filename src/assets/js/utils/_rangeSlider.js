@@ -1,15 +1,17 @@
 import { _emitter } from "./_emitter";
 
-// usage: new _rangeSlider({ target, gap, format, outputs, events })
+// usage: new _rangeSlider({ target, gap, vertical, format, outputs, events })
 // target (.range-slider) holds one input[type=range], or two for a min and a max, the inputs stay the real values for forms
 // target gets --start and --end (0 to 1), outputs (default target .js-range-value) get the values through format
 // a press on the track moves the nearest thumb, gap keeps two apart, styles in range-slider.css
+// vertical: for a target turned with rotate: -90deg, the min is at the bottom
 export class _rangeSlider extends _emitter {
     constructor(props = {}) {
         super(props.events);
 
         this.target = props.target ?? null;
         this.gap = props.gap ?? 0;
+        this.vertical = props.vertical ?? false;
         this.format = props.format ?? ((value) => value);
         this.outputs = props.outputs ?? null;
 
@@ -83,10 +85,11 @@ export class _rangeSlider extends _emitter {
         this.outputs.forEach((output, i) => this.inputs[i] && (output.textContent = this.format(_values[i], this.inputs[i], i)));
     }
 
-    valueAt(x) {
+    valueAt({ clientX, clientY }) {
         const _rect = this.inputs[0].getBoundingClientRect();
-        const _thumb = _rect.height;
-        const _ratio = Math.min(1, Math.max(0, (x - _rect.left - _thumb / 2) / (_rect.width - _thumb)));
+        const [_length, _thumb] = this.vertical ? [_rect.height, _rect.width] : [_rect.width, _rect.height];
+        const _distance = this.vertical ? _rect.bottom - clientY : clientX - _rect.left;
+        const _ratio = Math.min(1, Math.max(0, (_distance - _thumb / 2) / (_length - _thumb)));
         return this.min + _ratio * (this.max - this.min);
     }
 
@@ -94,7 +97,7 @@ export class _rangeSlider extends _emitter {
         if (e.button !== 0 || this.inputs.includes(e.target) || !this.inputs.length) return;
         e.preventDefault();
 
-        const _value = this.valueAt(e.clientX);
+        const _value = this.valueAt(e);
         const [_from, _to] = this.values;
         let _index = 0;
         if (this.inputs.length > 1) {
@@ -104,14 +107,14 @@ export class _rangeSlider extends _emitter {
         }
         const _input = this.inputs[_index];
 
-        const _move = (x) => {
+        const _move = (event) => {
             const _before = _input.value;
-            _input.value = this.valueAt(x);
+            _input.value = this.valueAt(event);
             if (_input.value !== _before) _input.dispatchEvent(new Event("input", { bubbles: true }));
         };
 
         _input.focus({ preventScroll: true });
-        _move(e.clientX);
+        _move(e);
 
         this.target.setPointerCapture(e.pointerId);
         const _drag = new AbortController();
@@ -119,7 +122,7 @@ export class _rangeSlider extends _emitter {
             _drag.abort();
             _input.dispatchEvent(new Event("change", { bubbles: true }));
         };
-        this.target.addEventListener("pointermove", (event) => _move(event.clientX), { signal: _drag.signal });
+        this.target.addEventListener("pointermove", _move, { signal: _drag.signal });
         this.target.addEventListener("pointerup", _onUp, { signal: _drag.signal });
         this.target.addEventListener("pointercancel", _onUp, { signal: _drag.signal });
     }
