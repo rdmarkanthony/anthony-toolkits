@@ -48,7 +48,7 @@ import { _selectBox } from "./utils/_selectBox";
 import { _formValidation } from "./utils/_formValidation";
 import { _rangeSlider } from "./utils/_rangeSlider";
 import { _videoPlayer } from "./utils/_videoPlayer";
-import { _videoControls } from "./utils/_videoControls";
+import { _vidkit } from "./utils/_vidkit";
 import { _plyr } from "./utils/_plyr";
 import { _youtubePlayer } from "./utils/_youtubePlayer";
 import { _hlsVideo } from "./utils/_hlsVideo";
@@ -125,7 +125,7 @@ Object.assign(window, {
     _formValidation,
     _rangeSlider,
     _videoPlayer,
-    _videoControls,
+    _vidkit,
     _plyr,
     _youtubePlayer,
     _hlsVideo,

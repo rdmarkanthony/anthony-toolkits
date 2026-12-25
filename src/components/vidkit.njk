@@ -1,20 +1,20 @@
 ---
-title: Video controls | Anthony Toolkits
+title: Vidkit | Anthony Toolkits
 ---
 
 {% from "components/atoms/component-page.njk" import pageIntro, scriptUsage %}
 
 {% set themeCSS %}{% raw %}
-[data-video-theme="brand"] {
-    --video-bg: #4f46e5;
-    --video-accent: #fde047;
-    --video-radius: 0.5rem;
-    --video-icon: 1.375rem;
+[data-vidkit-theme="brand"] {
+    --vidkit-bg: #4f46e5;
+    --vidkit-accent: #fde047;
+    --vidkit-radius: 0.5rem;
+    --vidkit-icon: 1.375rem;
 }
 {% endraw %}{% endset %}
 {% styles %}<style>{{ themeCSS | safe }}</style>{% endstyles %}
 
-{{ pageIntro({ label: '_videoControls · _videoPlayer', title: 'Video controls', description: 'Our own player controls, the same in every browser, for MP4, blob and HLS (<code class="font-mono text-base">.m3u8</code>) videos. Space, arrows, M and F work once the player has focus.' }) }}
+{{ pageIntro({ label: '_vidkit · _videoPlayer', title: 'Vidkit', description: 'Our own video player, the same in every browser, for MP4, blob and HLS (<code class="font-mono text-base">.m3u8</code>) videos. Space, arrows, M and F work once the player has focus.' }) }}
 
 {% set video = '/assets/video/sample.mp4' %}
 {% set videoHls = '/assets/video/sample/index.m3u8' %}
@@ -32,9 +32,9 @@ title: Video controls | Anthony Toolkits
         title: 'Themes',
         description: 'Light is included. A theme is a few colors and sizes in CSS, or change only the accent of one player.',
         players: [
-            { label: 'Light', attrs: 'data-video-theme="light"', src: video, poster: poster },
-            { label: 'Your own', attrs: 'data-video-theme="brand"', src: video, poster: poster },
-            { label: 'Accent only', attrs: 'data-video-accent="#fb7185"', src: video, poster: poster }
+            { label: 'Light', attrs: 'data-vidkit-theme="light"', src: video, poster: poster },
+            { label: 'Your own', attrs: 'data-vidkit-theme="brand"', src: video, poster: poster },
+            { label: 'Accent only', attrs: 'data-vidkit-accent="#fb7185"', src: video, poster: poster }
         ]
     }
 ] %}
@@ -47,7 +47,7 @@ title: Video controls | Anthony Toolkits
             {% for player in group.players %}
             <div class="flex flex-col gap-3">
                 <p class="font-semibold">{{ player.label }} <code class="ml-2 font-mono text-xs font-normal text-gray-500">{{ player.attrs or player.note }}</code></p>
-                <div class="relative aspect-video bg-black" data-video-controls="{{ player.src }}"{% if player.poster %} data-poster="{{ player.poster }}"{% endif %} {{ player.attrs | safe }}></div>
+                <div class="relative aspect-video bg-black" data-vidkit="{{ player.src }}"{% if player.poster %} data-poster="{{ player.poster }}"{% endif %} {{ player.attrs | safe }}></div>
             </div>
             {% endfor %}
         </div>
@@ -79,11 +79,11 @@ title: Video controls | Anthony Toolkits
 </section>
 
 {% set markup %}{% raw %}
-<div class="relative aspect-video bg-black" data-video-controls="/assets/video/name.mp4" data-poster="/assets/img/name.webp"></div>
+<div class="relative aspect-video bg-black" data-vidkit="/assets/video/name.mp4" data-poster="/assets/img/name.webp"></div>
 
 <!-- a theme, or only its accent -->
-<div class="relative aspect-video bg-black" data-video-controls="/assets/video/name/name.m3u8" data-video-theme="light"></div>
-<div class="relative aspect-video bg-black" data-video-controls="/assets/video/name.mp4" data-video-accent="#fb7185"></div>
+<div class="relative aspect-video bg-black" data-vidkit="/assets/video/name/name.m3u8" data-vidkit-theme="light"></div>
+<div class="relative aspect-video bg-black" data-vidkit="/assets/video/name.mp4" data-vidkit-accent="#fb7185"></div>
 {% endraw %}{% endset %}
 
 {% set pageScript %}{% raw %}
@@ -96,17 +96,17 @@ title: Video controls | Anthony Toolkits
         // src/assets/js/utils/_videoPlayer.js
         // src/assets/js/utils/_rangeSlider.js
         // src/assets/js/utils/_dropdown.js
-        // src/assets/js/utils/_videoControls.js
+        // src/assets/js/utils/_vidkit.js
         // src/assets/js/utils/_lightbox.js (only for the lightbox sample)
     // CSS
         // src/assets/css/components/range-slider.css
-        // src/assets/css/components/video-controls.css
+        // src/assets/css/components/vidkit.css
 
-document.querySelectorAll('[data-video-controls]').forEach((target) => {
-    const { videoControls, poster, videoTheme, videoAccent } = target.dataset;
+document.querySelectorAll('[data-vidkit]').forEach((target) => {
+    const { vidkit, poster, vidkitTheme, vidkitAccent } = target.dataset;
 
-    const _player = new _videoPlayer({ target, src: videoControls, poster });
-    new _videoControls({ player: _player, theme: videoTheme, accent: videoAccent });
+    const _player = new _videoPlayer({ target, src: vidkit, poster });
+    new _vidkit({ player: _player, theme: vidkitTheme, accent: vidkitAccent });
 });
 
 // a blob from a file input
@@ -124,7 +124,7 @@ document.querySelector('.js-video-file').addEventListener('change', (e) => {
     _previewUrl = URL.createObjectURL(_file);
     _preview.hidden = false;
     _previewPlayer = new _videoPlayer({ target: _preview, src: _previewUrl });
-    new _videoControls({ player: _previewPlayer });
+    new _vidkit({ player: _previewPlayer });
 });
 
 // a video in a lightbox
@@ -139,7 +139,7 @@ document.querySelectorAll('.js-video-lightbox').forEach((trigger) => {
             events: {
                 afterShow: (lightbox) => {
                     _player = new _videoPlayer({ target: lightbox.content.original, src: trigger.dataset.src });
-                    new _videoControls({ player: _player });
+                    new _vidkit({ player: _player });
                     _player.play();
                 },
                 afterClose: () => _player?.destroy(),
@@ -150,7 +150,7 @@ document.querySelectorAll('.js-video-lightbox').forEach((trigger) => {
 {% endraw %}{% endset %}
 
 {% set controlsScript %}{% raw %}
-new _videoControls({
+new _vidkit({
     player,
     theme: 'light',
     accent: '#fb7185',
@@ -159,15 +159,15 @@ new _videoControls({
 });
 
 // other words or icons, before the players are made
-Object.assign(_videoControls.labels, { play: 'Putar', pause: 'Jeda' });
-Object.assign(_videoControls.icons, { play: '<path d="..." />' });
+Object.assign(_vidkit.labels, { play: 'Putar', pause: 'Jeda' });
+Object.assign(_vidkit.icons, { play: '<path d="..." />' });
 {% endraw %}{% endset %}
 
 {{ scriptUsage({
     markup: markup,
     markupNote: 'The video fills its box, so give the box a size, e.g. <code class="font-mono text-sm">aspect-video</code>.',
-    css: '@import "./components/range-slider.css";\n@import "./components/video-controls.css";\n\n/* your own theme, for data-video-theme="brand" */' + themeCSS,
-    cssNote: 'A theme only needs the values it changes, there is also <code class="font-mono text-sm">--video-text</code>.',
+    css: '@import "./components/range-slider.css";\n@import "./components/vidkit.css";\n\n/* your own theme, for data-vidkit-theme="brand" */' + themeCSS,
+    cssNote: 'A theme only needs the values it changes, there is also <code class="font-mono text-sm">--vidkit-text</code>.',
     code: pageScript,
     note: 'The controls go on a <code class="font-mono text-sm">_videoPlayer</code>, so its events, state classes, <code class="font-mono text-sm">play()</code> and <code class="font-mono text-sm">pause()</code> work as usual. <code class="font-mono text-sm">player.destroy()</code> removes the controls too.',
     more: [

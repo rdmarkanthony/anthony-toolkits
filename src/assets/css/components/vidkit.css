@@ -1,68 +1,68 @@
 /*
-    controls for _videoControls.js, needs range-slider.css
-    a theme is a set of --video-* vars, add your own with [data-video-theme="name"]
+    look of _vidkit.js, needs range-slider.css
+    a theme is a set of --vidkit-* vars, add your own with [data-vidkit-theme="name"]
 */
 @layer components {
-    .video-ui {
-        --video-bg: rgb(12 12 14 / 0.72);
-        --video-text: #fff;
-        --video-accent: #fff;
-        --video-radius: 1.5rem;
-        --video-icon: 1.25rem;
+    .vidkit {
+        --vidkit-bg: rgb(12 12 14 / 0.72);
+        --vidkit-text: #fff;
+        --vidkit-accent: #fff;
+        --vidkit-radius: 1.5rem;
+        --vidkit-icon: 1.25rem;
         isolation: isolate;
         outline: none;
     }
-    .video-ui[data-video-theme="light"] {
-        --video-bg: rgb(255 255 255 / 0.88);
-        --video-text: #111113;
-        --video-accent: #111113;
+    .vidkit[data-vidkit-theme="light"] {
+        --vidkit-bg: rgb(255 255 255 / 0.88);
+        --vidkit-text: #111113;
+        --vidkit-accent: #111113;
     }
 
-    .video-ui.video-idle {
+    .vidkit.vidkit-idle {
         cursor: none;
     }
-    .video-ui:fullscreen {
+    .vidkit:fullscreen {
         border-radius: 0;
         background: #000;
     }
 
-    .video-ui-layer {
+    .vidkit-layer {
         position: absolute;
         inset: 0;
         z-index: 1;
         container-type: inline-size;
-        color: var(--video-text);
+        color: var(--vidkit-text);
         font-size: 0.8125rem;
         line-height: 1;
         pointer-events: none;
         user-select: none;
     }
 
-    .video-ui-layer button {
+    .vidkit-layer button {
         display: grid;
         place-items: center;
         cursor: pointer;
         outline-offset: -2px;
     }
-    .video-ui-layer button:focus-visible {
+    .vidkit-layer button:focus-visible {
         outline: 2px solid currentColor;
     }
-    .video-ui-layer svg {
-        width: var(--video-icon);
-        height: var(--video-icon);
+    .vidkit-layer svg {
+        width: var(--vidkit-icon);
+        height: var(--vidkit-icon);
         grid-area: 1 / 1;
     }
 
     /* big play */
-    .video-ui-big {
+    .vidkit-big {
         position: absolute;
         top: 50%;
         left: 50%;
         width: 4.5rem;
         height: 4.5rem;
         translate: -50% -50%;
-        border-radius: var(--video-radius);
-        background: var(--video-bg);
+        border-radius: var(--vidkit-radius);
+        background: var(--vidkit-bg);
         backdrop-filter: blur(1rem);
         pointer-events: auto;
         transition:
@@ -70,17 +70,17 @@
             scale 0.4s cubic-bezier(0.16, 1, 0.3, 1),
             visibility 0.25s;
     }
-    .video-ui-big svg {
+    .vidkit-big svg {
         scale: 1.6;
     }
-    :is(.video-playing, .video-scrubbing, .video-buffering) > .video-ui-layer > .video-ui-big {
+    :is(.video-playing, .vidkit-scrubbing, .vidkit-buffering) > .vidkit-layer > .vidkit-big {
         opacity: 0;
         visibility: hidden;
         scale: 0.8;
     }
 
     /* loading, waits a bit so short stops don't flash it */
-    .video-ui-loader {
+    .vidkit-loader {
         position: absolute;
         top: 50%;
         left: 50%;
@@ -92,19 +92,19 @@
         border-radius: 9999px;
         opacity: 0;
     }
-    .video-buffering > .video-ui-layer > .video-ui-loader {
+    .vidkit-buffering > .vidkit-layer > .vidkit-loader {
         opacity: 1;
         transition: opacity 0.2s 0.3s;
-        animation: video-ui-spin 0.8s linear infinite;
+        animation: vidkit-spin 0.8s linear infinite;
     }
-    @keyframes video-ui-spin {
+    @keyframes vidkit-spin {
         to {
             rotate: 360deg;
         }
     }
 
     /* bar */
-    .video-ui-bar {
+    .vidkit-bar {
         position: absolute;
         right: 0.75rem;
         bottom: 0.75rem;
@@ -114,8 +114,8 @@
         gap: 0.25rem;
         height: 3rem;
         padding: 0 0.375rem;
-        border-radius: var(--video-radius);
-        background: var(--video-bg);
+        border-radius: var(--vidkit-radius);
+        background: var(--vidkit-bg);
         backdrop-filter: blur(1rem);
         pointer-events: auto;
         cursor: default;
@@ -123,131 +123,131 @@
             opacity 0.25s,
             translate 0.4s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .video-idle > .video-ui-layer > .video-ui-bar {
+    .vidkit-idle > .vidkit-layer > .vidkit-bar {
         opacity: 0;
         translate: 0 0.5rem;
         pointer-events: none;
     }
 
-    .video-ui-btn {
+    .vidkit-btn {
         flex-shrink: 0;
         min-width: 2.25rem;
         height: 2.25rem;
-        border-radius: calc(var(--video-radius) - 0.375rem);
+        border-radius: calc(var(--vidkit-radius) - 0.375rem);
         font-weight: 600;
         font-variant-numeric: tabular-nums;
         transition: background-color 0.2s;
     }
     @media (hover: hover) {
-        .video-ui-btn:hover {
+        .vidkit-btn:hover {
             background: color-mix(in srgb, currentColor 14%, transparent);
         }
-        .video-ui-big:hover {
+        .vidkit-big:hover {
             scale: 1.06;
         }
     }
 
     /* icon pairs */
-    .video-ui:not(.video-playing) .video-ui-btn [data-icon="pause"],
-    .video-playing .video-ui-btn [data-icon="play"],
-    .video-ui:not(.sound-off) [data-icon="muted"],
+    .vidkit:not(.video-playing) .vidkit-btn [data-icon="pause"],
+    .video-playing .vidkit-btn [data-icon="play"],
+    .vidkit:not(.sound-off) [data-icon="muted"],
     .sound-off [data-icon="sound"],
-    .video-ui:not(:fullscreen) [data-icon="collapse"],
-    .video-ui:fullscreen [data-icon="expand"] {
+    .vidkit:not(:fullscreen) [data-icon="collapse"],
+    .vidkit:fullscreen [data-icon="expand"] {
         display: none;
     }
 
-    .video-ui-time {
+    .vidkit-time {
         flex-shrink: 0;
         padding: 0 0.375rem;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
     }
-    .video-ui-duration {
+    .vidkit-duration {
         opacity: 0.65;
     }
-    .video-ui-duration::before {
+    .vidkit-duration::before {
         content: " / ";
     }
 
     /* sliders */
-    .video-ui .range-slider {
+    .vidkit .range-slider {
         --thumb-size: 0.875rem;
-        --thumb-color: var(--video-accent);
+        --thumb-color: var(--vidkit-accent);
         cursor: pointer;
     }
-    .video-ui .range-slider::before {
+    .vidkit .range-slider::before {
         position: absolute;
         inset: -0.75rem 0;
         content: "";
     }
-    .video-ui .range-input::-webkit-slider-thumb {
+    .vidkit .range-input::-webkit-slider-thumb {
         border: 0;
     }
-    .video-ui .range-input::-moz-range-thumb {
+    .vidkit .range-input::-moz-range-thumb {
         border: 0;
     }
-    .video-ui .range-input:focus-visible::-webkit-slider-thumb {
-        box-shadow: 0 0 0 4px color-mix(in srgb, var(--video-text) 35%, transparent);
+    .vidkit .range-input:focus-visible::-webkit-slider-thumb {
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--vidkit-text) 35%, transparent);
     }
-    .video-ui .range-input:focus-visible::-moz-range-thumb {
-        box-shadow: 0 0 0 4px color-mix(in srgb, var(--video-text) 35%, transparent);
+    .vidkit .range-input:focus-visible::-moz-range-thumb {
+        box-shadow: 0 0 0 4px color-mix(in srgb, var(--vidkit-text) 35%, transparent);
     }
-    .video-ui-track,
-    .video-ui-fill {
+    .vidkit-track,
+    .vidkit-fill {
         top: 50%;
         height: 0.25rem;
         translate: 0 -50%;
         border-radius: 9999px;
         pointer-events: none;
     }
-    .video-ui-track {
+    .vidkit-track {
         position: absolute;
         right: 0;
         left: 0;
         overflow: hidden;
-        background: color-mix(in srgb, var(--video-text) 22%, transparent);
+        background: color-mix(in srgb, var(--vidkit-text) 22%, transparent);
     }
-    .video-ui-fill {
+    .vidkit-fill {
         left: 0;
-        background: var(--video-accent);
+        background: var(--vidkit-accent);
     }
-    .video-ui-buffer {
+    .vidkit-buffer {
         height: 100%;
-        background: color-mix(in srgb, var(--video-text) 28%, transparent);
+        background: color-mix(in srgb, var(--vidkit-text) 28%, transparent);
         transform: scaleX(0);
         transform-origin: left;
     }
-    .video-ui-progress {
+    .vidkit-progress {
         flex: 1;
         min-width: 0;
         margin: 0 0.375rem;
     }
 
-    .video-ui-volume {
+    .vidkit-volume {
         display: flex;
         align-items: center;
     }
-    .video-ui-volume .range-slider {
+    .vidkit-volume .range-slider {
         width: 4rem;
         margin: 0 0.5rem 0 0.25rem;
     }
 
-    .video-ui-speed {
+    .vidkit-speed {
         position: relative;
     }
-    .video-ui-speed .video-ui-btn {
+    .vidkit-speed .vidkit-btn {
         padding: 0 0.375rem;
     }
-    .video-ui-menu {
+    .vidkit-menu {
         position: absolute;
         right: 50%;
         bottom: calc(100% + 0.875rem);
         display: grid;
         padding: 0.375rem;
         translate: 50% 0.25rem;
-        border-radius: min(var(--video-radius), 1rem);
-        background: var(--video-bg);
+        border-radius: min(var(--vidkit-radius), 1rem);
+        background: var(--vidkit-bg);
         backdrop-filter: blur(1rem);
         opacity: 0;
         visibility: hidden;
@@ -256,85 +256,85 @@
             translate 0.3s cubic-bezier(0.16, 1, 0.3, 1),
             visibility 0.2s;
     }
-    .video-ui-menu[data-open] {
+    .vidkit-menu[data-open] {
         translate: 50% 0;
         opacity: 1;
         visibility: visible;
     }
-    .video-ui-menu button {
+    .vidkit-menu button {
         padding: 0.5rem 0.875rem;
-        border-radius: min(var(--video-radius), 0.625rem);
+        border-radius: min(var(--vidkit-radius), 0.625rem);
         font-variant-numeric: tabular-nums;
     }
-    .video-ui-menu button:hover {
+    .vidkit-menu button:hover {
         background: color-mix(in srgb, currentColor 14%, transparent);
     }
-    .video-ui-menu button[aria-pressed="true"] {
+    .vidkit-menu button[aria-pressed="true"] {
         background: color-mix(in srgb, currentColor 22%, transparent);
         font-weight: 600;
     }
 
     /* live: no seeking */
-    .video-ui-live {
+    .vidkit-badge {
         display: none;
         align-items: center;
         gap: 0.375rem;
         font-weight: 600;
     }
-    .video-ui-live::before {
+    .vidkit-badge::before {
         width: 0.5rem;
         height: 0.5rem;
         border-radius: 9999px;
         background: #ef4444;
         content: "";
     }
-    .video-live .video-ui-live {
+    .vidkit-live .vidkit-badge {
         display: flex;
     }
-    .video-live .video-ui-time > :not(.video-ui-live) {
+    .vidkit-live .vidkit-time > :not(.vidkit-badge) {
         display: none;
     }
-    .video-live .video-ui-progress {
+    .vidkit-live .vidkit-progress {
         visibility: hidden;
     }
 
     /* small players, and phones where the volume is on the device */
     @container (width < 30rem) {
-        .video-ui-volume .range-slider,
-        .video-ui-duration {
+        .vidkit-volume .range-slider,
+        .vidkit-duration {
             display: none;
         }
-        .video-ui-big {
+        .vidkit-big {
             width: 4rem;
             height: 4rem;
         }
         /* a row, a column is taller than the player */
-        .video-ui-menu {
+        .vidkit-menu {
             right: -2.5rem;
             grid-auto-flow: column;
             translate: 0 0.25rem;
         }
-        .video-ui-menu[data-open] {
+        .vidkit-menu[data-open] {
             translate: 0 0;
         }
-        .video-ui-menu button {
+        .vidkit-menu button {
             padding: 0.625rem;
         }
-        .video-ui-layer:has(.video-ui-menu[data-open]) > .video-ui-big {
+        .vidkit-layer:has(.vidkit-menu[data-open]) > .vidkit-big {
             opacity: 0;
             visibility: hidden;
         }
     }
     @media (hover: none) {
-        .video-ui-volume .range-slider {
+        .vidkit-volume .range-slider {
             display: none;
         }
     }
 
     @media (prefers-reduced-motion: reduce) {
-        .video-ui-bar,
-        .video-ui-big,
-        .video-ui-menu {
+        .vidkit-bar,
+        .vidkit-big,
+        .vidkit-menu {
             transition-property: opacity, visibility;
         }
     }

@@ -98,7 +98,7 @@ export default [
             { label: "Lazyload", url: "/components/lazyload/", description: "Images, backgrounds and videos that load as they near the screen.", utils: "_lazyLoad", ready: true, starter: true, favorite: true },
             { label: "Lightbox", url: "/components/lightbox/", description: "Opens any element on the page in a popup, modals stack. Image links open as a gallery.", utils: "_lightbox · _lightboxGallery", ready: true },
             { label: "Video player", url: "/components/video-player/", description: "MP4 and HLS videos, with muted autoplay backgrounds.", utils: "_videoPlayer", ready: true },
-            { label: "Video controls", url: "/components/video-controls/", description: "Our own player controls for MP4, blob and HLS videos, with themes.", utils: "_videoControls · _videoPlayer", ready: false },
+            { label: "Vidkit", url: "/components/vidkit/", description: "Our own video player for MP4, blob and HLS videos, with themes.", utils: "_vidkit · _videoPlayer", ready: false },
             { label: "YouTube player", url: "/components/youtube-player/", description: "YouTube embeds, with muted autoplay backgrounds.", utils: "_youtubePlayer", ready: true },
         ],
     },
