@@ -4,8 +4,8 @@ import { _rangeSlider } from "./_rangeSlider";
 import { _dropdown } from "./_dropdown";
 
 // our own video player: controls on a _videoPlayer's video (mp4, blob, m3u8, live), styles in vidkit.css
-// usage: new _vidkit({ player, theme, accent, progress, controls, speeds, events }) in the player's afterInit
-// controls: which ones and their order, theme: "dark" (default), "light" or your own, accent: any css color
+// usage: new _vidkit({ player, theme, accent, progress, controls, more, speeds, events }) in the player's afterInit
+// controls and more (the menu): which ones and their order, theme: "dark" (default), "light" or your own, accent: any css color
 // progress: "wave" makes the played part wave while playing, a straight line by default
 // keys: space or k, arrows, m, f. player.destroy() removes the controls too
 // icons and labels: override with Object.assign(_vidkit.labels, {...})
@@ -94,6 +94,7 @@ export class _vidkit extends _emitter {
         muted: _mutedIcon,
         expand: _expandIcon,
         collapse: _collapseIcon,
+        more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/>',
     };
 
     static labels = {
@@ -104,13 +105,16 @@ export class _vidkit extends _emitter {
         unmute: "Unmute",
         progress: "Seek",
         volume: "Volume",
+        more: "More",
         speed: "Speed",
+        loop: "Loop",
+        pip: "Picture in picture",
         fullscreen: "Full screen",
         exitFullscreen: "Exit full screen",
         live: "Live",
     };
 
-    constructor({ player, theme = null, accent = null, progress = null, controls = ["play", "time", "progress", "volume", "speed", "fullscreen"], speeds = [0.5, 1, 1.25, 1.5, 2], events } = {}) {
+    constructor({ player, theme = null, accent = null, progress = null, controls = ["play", "time", "progress", "volume", "more", "fullscreen"], more = ["speed", "loop", "pip"], speeds = [0.5, 1, 1.25, 1.5, 2], events } = {}) {
         super(events);
 
         this.player = player ?? null;
@@ -120,12 +124,15 @@ export class _vidkit extends _emitter {
         this.accent = accent;
         this.line = progress;
         this.controls = controls;
+        this.more = more;
         this.speeds = speeds;
 
         this.el = {};
         this.progress = null;
         this.volume = null;
         this.menu = null;
+        this.menuTimer = null;
+        this.menuOpen = false;
 
         this.isLive = false;
         this.isScrubbing = false;
@@ -196,7 +203,7 @@ export class _vidkit extends _emitter {
             time: () => this.createTime(),
             progress: () => this.createProgress(),
             volume: () => this.createVolume(),
-            speed: () => this.createSpeed(),
+            more: () => this.createMore(),
             fullscreen: () => this.createFullscreen(),
         };
         this.controls.forEach((name) => {
@@ -277,26 +284,20 @@ export class _vidkit extends _emitter {
         return _wrap;
     }
 
-    createSpeed() {
+    createMore() {
         const { signal } = this.abort;
-        const _wrap = _el("div", "vidkit-speed", '<div class="js-dropdown-item"><button class="vidkit-btn js-dropdown-toggle" type="button"></button><div class="vidkit-menu js-dropdown-panel"></div></div>');
-        const _panel = _wrap.querySelector(".vidkit-menu");
-        this.el.speed = _wrap.querySelector("button");
+        const _create = {
+            speed: () => this.createSpeeds(),
+            loop: () => (this.el.loop = this.option("loop", () => (this.video.loop = !this.video.loop))),
+            pip: () => document.pictureInPictureEnabled && (this.el.pip = this.option("pip", () => this.pip())),
+        };
+        const _rows = this.more.map((name) => _create[name]?.()).filter(Boolean);
+        if (!_rows.length) return null;
 
-        this.el.speeds = this.speeds.map((speed) => {
-            const _button = _el("button", "", `${speed}x`);
-            _button.type = "button";
-            _button.addEventListener(
-                "click",
-                () => {
-                    this.video.playbackRate = speed;
-                    this.menu.close(true);
-                },
-                { signal }
-            );
-            _panel.append(_button);
-            return _button;
-        });
+        const _wrap = _el("div", "vidkit-more", `<div class="js-dropdown-item"><button class="vidkit-btn js-dropdown-toggle" type="button">${_svg(_vidkit.icons.more, "more")}</button><div class="vidkit-menu js-dropdown-panel"></div></div>`);
+        const _panel = _wrap.querySelector(".vidkit-menu");
+        _panel.append(..._rows);
+        this.el.more = _wrap.querySelector("button");
 
         _wrap.addEventListener(
             "keydown",
@@ -305,17 +306,57 @@ export class _vidkit extends _emitter {
                 // esc closes the menu only, not a lightbox around it
                 if (e.key === "Escape") e.stopPropagation();
 
-                const _step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-                const _index = this.el.speeds.indexOf(e.target);
+                const _buttons = [..._panel.querySelectorAll("button")];
+                const _step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+                const _index = _buttons.indexOf(e.target);
                 if (!_step || _index < 0) return;
                 e.preventDefault();
-                this.el.speeds.at((_index + _step) % this.el.speeds.length).focus();
+                _buttons.at((_index + _step) % _buttons.length).focus();
             },
             { signal }
         );
 
         this.menu = new _dropdown({ target: _wrap, hover: false, events: { close: () => this.wake() } });
         return _wrap;
+    }
+
+    createSpeeds() {
+        const _row = _el("div", "vidkit-row vidkit-speeds", "<span></span>");
+        _row.dataset.more = "speed";
+        _row.setAttribute("role", "group");
+        _row.setAttribute("aria-label", _vidkit.labels.speed);
+        _row.firstChild.textContent = _vidkit.labels.speed;
+
+        this.el.speeds = this.speeds.map((speed) => {
+            const _button = this.button("", [], () => {
+                this.video.playbackRate = speed;
+                this.closeMenu();
+            });
+            _button.textContent = speed;
+            _button.setAttribute("aria-label", `${speed}x`);
+            _row.append(_button);
+            return _button;
+        });
+        return _row;
+    }
+
+    // a menu row with an on/off switch
+    option(name, callback) {
+        const _button = this.button("vidkit-row", [], () => {
+            callback();
+            this.updateState();
+            this.closeMenu();
+        });
+        _button.dataset.more = name;
+        _button.innerHTML = '<span></span><span class="vidkit-switch"></span>';
+        _button.firstChild.textContent = _vidkit.labels[name];
+        return _button;
+    }
+
+    // waits a bit, so the change shows first
+    closeMenu() {
+        clearTimeout(this.menuTimer);
+        this.menuTimer = setTimeout(() => this.menu?.close(true), 250);
     }
 
     createFullscreen() {
@@ -330,7 +371,7 @@ export class _vidkit extends _emitter {
         const { signal } = this.abort;
         const _on = (names, callback, target = this.video) => names.split(" ").forEach((name) => target.addEventListener(name, callback, { signal }));
 
-        _on("play pause ended volumechange ratechange", () => this.updateState());
+        _on("play pause ended volumechange ratechange enterpictureinpicture leavepictureinpicture", () => this.updateState());
         _on("play pause ended", () => this.wake());
         _on("durationchange", () => this.updateDuration());
         _on("progress seeked", () => this.updateBuffer());
@@ -345,6 +386,7 @@ export class _vidkit extends _emitter {
             "pointerdown pointermove",
             (e) => {
                 this.pointer = e.pointerType;
+                if (e.type === "pointerdown") this.menuOpen = this.menu?.active > -1;
                 // a tap shows the hidden bar on click, so it can't land on a button under it
                 if (e.pointerType === "mouse" || !this.isIdle) this.wake();
             },
@@ -368,6 +410,8 @@ export class _vidkit extends _emitter {
 
     // a tap on a playing video shows or hides the bar, a click plays or pauses
     press() {
+        // that click only closed the menu
+        if (this.menuOpen) return;
         if (this.pointer === "mouse" || this.video.paused) return this.toggle();
         this.isIdle ? this.wake() : this.target.classList.add("vidkit-idle");
     }
@@ -449,6 +493,11 @@ export class _vidkit extends _emitter {
         if (document.fullscreenElement === this.target) document.exitFullscreen();
         else if (this.target.requestFullscreen) this.target.requestFullscreen().catch(() => {});
         else this.video.webkitEnterFullscreen();
+    }
+
+    pip() {
+        if (document.pictureInPictureElement === this.video) document.exitPictureInPicture();
+        else this.video.requestPictureInPicture().catch(() => {});
     }
 
     loading(on) {
@@ -579,16 +628,19 @@ export class _vidkit extends _emitter {
         this.el.fullscreen?.setAttribute("aria-label", _full ? labels.exitFullscreen : labels.fullscreen);
         this.volume?.set(_silent ? 0 : volume);
 
-        if (!this.el.speed) return;
-        this.el.speed.textContent = `${playbackRate}x`;
-        this.el.speed.setAttribute("aria-label", `${labels.speed}, ${playbackRate}x`);
-        this.el.speeds.forEach((button, index) => button.setAttribute("aria-pressed", String(this.speeds[index] === playbackRate)));
+        const _speed = playbackRate === 1 ? "" : `, ${playbackRate}x`;
+        this.el.more?.setAttribute("aria-label", `${labels.more}${_speed}`);
+        this.el.more?.toggleAttribute("data-dot", playbackRate !== 1);
+        this.el.speeds?.forEach((button, index) => button.setAttribute("aria-pressed", String(this.speeds[index] === playbackRate)));
+        this.el.loop?.setAttribute("aria-pressed", String(this.video.loop));
+        this.el.pip?.setAttribute("aria-pressed", String(document.pictureInPictureElement === this.video));
     }
 
     destroy() {
         if (!this.el) return;
 
         clearTimeout(this.timer);
+        clearTimeout(this.menuTimer);
         cancelAnimationFrame(this.frame);
         Object.values(this.morphs).forEach(({ frame }) => cancelAnimationFrame(frame));
         this.abort.abort();

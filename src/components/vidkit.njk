@@ -166,7 +166,8 @@ new _vidkit({
     theme: 'light',
     accent: '#fb7185',
     progress: 'wave',
-    controls: ['play', 'progress', 'fullscreen'],
+    controls: ['play', 'progress', 'more', 'fullscreen'],
+    more: ['speed', 'pip'],
     speeds: [1, 1.5, 2],
 });
 
@@ -183,7 +184,7 @@ Object.assign(_vidkit.icons, { play: '<path d="..." />' });
     code: pageScript,
     note: 'The controls go on a <code class="font-mono text-sm">_videoPlayer</code>, so its events, state classes, <code class="font-mono text-sm">play()</code> and <code class="font-mono text-sm">pause()</code> work as usual. <code class="font-mono text-sm">player.destroy()</code> removes the controls too.',
     more: [
-        { title: 'Control options', note: 'All optional. <code class="font-mono text-sm">controls</code> picks the buttons and their order. Live streams show a live badge instead of the time and progress.', code: controlsScript }
+        { title: 'Control options', note: 'All optional. <code class="font-mono text-sm">controls</code> picks the buttons and their order, <code class="font-mono text-sm">more</code> does the same for its menu: speed, loop and pip (picture in picture, hidden where the browser doesn\'t support it). Live streams show a live badge instead of the time and progress.', code: controlsScript }
     ]
 }) }}
 
