@@ -10,94 +10,52 @@ import { _dropdown } from "./_dropdown";
 // captions: a .vtt file on the same domain, skip: seconds for a double tap on a side and the j and l keys, 0 turns it off
 // keys: space or k, arrows, j, l, m, c, f. player.destroy() removes the controls too
 // icons and labels: override with Object.assign(_vidkit.labels, {...})
-const _svg = (paths, name) => `<svg data-icon="${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
-
-const _el = (tag, className, html = "") => {
-    const _node = document.createElement(tag);
-    _node.className = className;
-    _node.innerHTML = html;
-    return _node;
-};
-
-const _wave = '<svg class="vidkit-wave" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-
-// starts flat at the thumb and grows as it travels back to the loose start
-const _wavePath = (width, level, time) => {
-    const _end = Math.max(width, 2);
-    if (!level) return `M2 1H${_end}`;
-
-    const _height = 6 * level * Math.min(1, _end / 100);
-    const _y = (x) => (1 + Math.sin((x / 32 + time) * Math.PI * 2) * _height * (1 - x / _end) ** 1.2).toFixed(2);
-
-    let _path = `M2 ${_y(2)}`;
-    for (let x = 5; x < _end; x += 3) _path += `L${x} ${_y(x)}`;
-    return `${_path}L${_end} 1`;
-};
-
-const _playIcon = '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>';
-const _pauseIcon = '<path d="M8 6v12M16 6v12" stroke-width="3.5"/>';
-const _speaker = '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/>';
-const _soundIcon = `${_speaker}<path d="M15.5 9a4.25 4.25 0 0 1 0 6M18 6.5a7.75 7.75 0 0 1 0 11"/>`;
-const _mutedIcon = `${_speaker}<path d="m16 9.5 5 5M21 9.5l-5 5"/>`;
-const _expandIcon = '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>';
-const _collapseIcon = '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>';
-
-// from and to have the same number of points, amount goes from 0 to 1
-const _mix = (from, to, amount) => from.map((value, index) => (value + (to[index] - value) * amount).toFixed(2));
-
-const _morphs = {
-    // play is one triangle cut in two, each half turns into a pause bar
-    play: {
-        icons: { play: _playIcon, pause: _pauseIcon },
-        html: '<path data-morph fill="currentColor"/>',
-        draw: (amount) => {
-            const _points = _mix([8, 5.5, 13.25, 8.75, 13.25, 15.25, 8, 18.5, 13.25, 8.75, 18.5, 12, 18.5, 12, 13.25, 15.25], [7.25, 5.5, 8.75, 5.5, 8.75, 18.5, 7.25, 18.5, 15.25, 5.5, 16.75, 5.5, 16.75, 18.5, 15.25, 18.5], amount);
-            return `M${_points.slice(0, 8).join(" ")}ZM${_points.slice(8).join(" ")}Z`;
-        },
-    },
-    // each sound wave turns into a line of the x
-    sound: {
-        icons: { sound: _soundIcon, muted: _mutedIcon },
-        html: `${_speaker}<path data-morph/>`,
-        draw: (amount) => {
-            const _points = _mix([15.5, 9, 17.15, 10.66, 17.15, 13.34, 15.5, 15, 18, 6.5, 21.05, 9.53, 21.05, 14.47, 18, 17.5], [16, 9.5, 17.67, 11.17, 19.33, 12.83, 21, 14.5, 21, 9.5, 19.33, 11.17, 17.67, 12.83, 16, 14.5], amount);
-            return [0, 8].map((start) => `M${_points.slice(start, start + 2).join(" ")}C${_points.slice(start + 2, start + 8).join(" ")}`).join("");
-        },
-    },
-    // the tip of each corner moves through its middle, the ends stay
-    screen: {
-        icons: { expand: _expandIcon, collapse: _collapseIcon },
-        html: "<path data-morph/>",
-        draw: (amount) => {
-            const [_near, _far] = _mix([4, 20], [9, 15], amount);
-            return `M4 9L${_near} ${_near}L9 4M15 4L${_far} ${_near}L20 9M20 15L${_far} ${_far}L15 20M9 20L${_near} ${_far}L4 15`;
-        },
-    },
-};
-
-const _clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-
-// 75 to 1:15, 3675 to 1:01:15
-const _time = (seconds) => {
-    const _total = Math.floor(seconds || 0);
-    const _hours = Math.floor(_total / 3600);
-    const _minutes = Math.floor((_total % 3600) / 60);
-    const _seconds = String(_total % 60).padStart(2, "0");
-
-    return _hours ? `${_hours}:${String(_minutes).padStart(2, "0")}:${_seconds}` : `${_minutes}:${_seconds}`;
-};
-
 export class _vidkit extends _emitter {
+    static speaker = '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/>';
+
     static icons = {
-        play: _playIcon,
-        pause: _pauseIcon,
-        sound: _soundIcon,
-        muted: _mutedIcon,
-        expand: _expandIcon,
-        collapse: _collapseIcon,
+        play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
+        pause: '<path d="M8 6v12M16 6v12" stroke-width="3.5"/>',
+        sound: `${this.speaker}<path d="M15.5 9a4.25 4.25 0 0 1 0 6M18 6.5a7.75 7.75 0 0 1 0 11"/>`,
+        muted: `${this.speaker}<path d="m16 9.5 5 5M21 9.5l-5 5"/>`,
+        expand: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+        collapse: '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>',
         captions: '<path d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M10.5 10.6a2 2 0 1 0 0 2.8M17 10.6a2 2 0 1 0 0 2.8"/>',
         skip: '<path d="m5 6 6 6-6 6M13 6l6 6-6 6"/>',
         more: '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/>',
+    };
+
+    // the icons the morphs are drawn for, your own ones swap instead
+    static morphIcons = { ...this.icons };
+
+    static morphs = {
+        // play is one triangle cut in two, each half turns into a pause bar
+        play: {
+            icons: ["play", "pause"],
+            html: '<path data-morph fill="currentColor"/>',
+            draw: (amount) => {
+                const _points = _vidkit.mix([8, 5.5, 13.25, 8.75, 13.25, 15.25, 8, 18.5, 13.25, 8.75, 18.5, 12, 18.5, 12, 13.25, 15.25], [7.25, 5.5, 8.75, 5.5, 8.75, 18.5, 7.25, 18.5, 15.25, 5.5, 16.75, 5.5, 16.75, 18.5, 15.25, 18.5], amount);
+                return `M${_points.slice(0, 8).join(" ")}ZM${_points.slice(8).join(" ")}Z`;
+            },
+        },
+        // each sound wave turns into a line of the x
+        sound: {
+            icons: ["sound", "muted"],
+            html: `${this.speaker}<path data-morph/>`,
+            draw: (amount) => {
+                const _points = _vidkit.mix([15.5, 9, 17.15, 10.66, 17.15, 13.34, 15.5, 15, 18, 6.5, 21.05, 9.53, 21.05, 14.47, 18, 17.5], [16, 9.5, 17.67, 11.17, 19.33, 12.83, 21, 14.5, 21, 9.5, 19.33, 11.17, 17.67, 12.83, 16, 14.5], amount);
+                return [0, 8].map((start) => `M${_points.slice(start, start + 2).join(" ")}C${_points.slice(start + 2, start + 8).join(" ")}`).join("");
+            },
+        },
+        // the tip of each corner moves through its middle, the ends stay
+        screen: {
+            icons: ["expand", "collapse"],
+            html: "<path data-morph/>",
+            draw: (amount) => {
+                const [_near, _far] = _vidkit.mix([4, 20], [9, 15], amount);
+                return `M4 9L${_near} ${_near}L9 4M15 4L${_far} ${_near}L20 9M20 15L${_far} ${_far}L15 20M9 20L${_near} ${_far}L4 15`;
+            },
+        },
     };
 
     static labels = {
@@ -203,9 +161,9 @@ export class _vidkit extends _emitter {
     }
 
     create() {
-        this.el.layer = _el("div", "vidkit-layer", '<span class="vidkit-loader"></span>');
+        this.el.layer = _vidkit.node("div", "vidkit-layer", '<span class="vidkit-loader"></span>');
         this.el.big = this.morphButton("vidkit-big", "play", ["play"], () => this.toggle());
-        this.el.bar = _el("div", "vidkit-bar");
+        this.el.bar = _vidkit.node("div", "vidkit-bar");
 
         const _create = {
             play: () => (this.el.play = this.morphButton("vidkit-btn", "play", ["play", "pause"], () => this.toggle())),
@@ -221,33 +179,33 @@ export class _vidkit extends _emitter {
             if (_control) this.el.bar.append(_control);
         });
 
-        this.el.skip = _el("div", "vidkit-skip", `${_svg(_vidkit.icons.skip, "skip")}<span></span>`);
+        this.el.skip = _vidkit.node("div", "vidkit-skip", `${_vidkit.svg(_vidkit.icons.skip, "skip")}<span></span>`);
 
         this.el.layer.append(this.el.big, this.el.skip, ...(this.el.caption ? [this.el.caption] : []), this.el.bar);
         this.target.append(this.el.layer);
     }
 
     button(className, icons, callback) {
-        const _button = _el("button", className, icons.map((name) => _svg(_vidkit.icons[name], name)).join(""));
+        const _button = _vidkit.node("button", className, icons.map((name) => _vidkit.svg(_vidkit.icons[name], name)).join(""));
         _button.type = "button";
         _button.addEventListener("click", callback, { signal: this.abort.signal });
         return _button;
     }
 
     slider(className, label, extra = "") {
-        const _slider = _el("div", `range-slider ${className}`, `<div class="vidkit-track">${extra}</div><div class="range-fill vidkit-fill"></div><input class="range-input" type="range" min="0" max="1" step="any" value="0" />`);
+        const _slider = _vidkit.node("div", `range-slider ${className}`, `<div class="vidkit-track">${extra}</div><div class="range-fill vidkit-fill"></div><input class="range-input" type="range" min="0" max="1" step="any" value="0" />`);
         _slider.querySelector("input").setAttribute("aria-label", label);
         return _slider;
     }
 
     // your own icons swap instead of morphing
     morphButton(className, name, icons, callback) {
-        const _morph = _morphs[name];
-        const _own = Object.keys(_morph.icons).some((icon) => _vidkit.icons[icon] !== _morph.icons[icon]);
+        const _morph = _vidkit.morphs[name];
+        const _own = _morph.icons.some((icon) => _vidkit.icons[icon] !== _vidkit.morphIcons[icon]);
 
         const _button = this.button(className, _own ? icons : [], callback);
         if (!_own) {
-            _button.innerHTML = _svg(_morph.html, "morph");
+            _button.innerHTML = _vidkit.svg(_morph.html, "morph");
             const _path = _button.querySelector("[data-morph]");
             _path.setAttribute("d", _morph.draw(0));
             this.morphs[name].paths.push(_path);
@@ -256,7 +214,7 @@ export class _vidkit extends _emitter {
     }
 
     createTime() {
-        const _wrap = _el("div", "vidkit-time", '<span></span><span class="vidkit-duration"></span><span class="vidkit-badge"></span>');
+        const _wrap = _vidkit.node("div", "vidkit-time", '<span></span><span class="vidkit-duration"></span><span class="vidkit-badge"></span>');
         [this.el.current, this.el.duration, this.el.live] = _wrap.children;
         this.el.live.textContent = _vidkit.labels.live;
         return _wrap;
@@ -266,13 +224,13 @@ export class _vidkit extends _emitter {
         const _slider = this.slider("vidkit-progress", _vidkit.labels.progress, '<div class="vidkit-buffer"></div>');
         this.el.buffer = _slider.querySelector(".vidkit-buffer");
         if (this.line === "wave") {
-            _slider.querySelector(".vidkit-fill").innerHTML = _wave;
+            _slider.querySelector(".vidkit-fill").innerHTML = '<svg class="vidkit-wave" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg>';
             this.wave.path = _slider.querySelector(".vidkit-wave path");
             this.wave.reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
         }
 
         // the time under the mouse or the dragging finger
-        this.el.hint = _el("span", "vidkit-hint");
+        this.el.hint = _vidkit.node("span", "vidkit-hint");
         _slider.append(this.el.hint);
         ["pointerdown", "pointermove"].forEach((name) => _slider.addEventListener(name, (e) => this.hint(e), { signal: this.abort.signal }));
 
@@ -287,7 +245,7 @@ export class _vidkit extends _emitter {
     }
 
     createVolume() {
-        const _wrap = _el("div", "vidkit-volume");
+        const _wrap = _vidkit.node("div", "vidkit-volume");
         this.el.mute = this.morphButton("vidkit-btn", "sound", ["sound", "muted"], () => this.mute());
 
         const _slider = this.slider("", _vidkit.labels.volume);
@@ -295,7 +253,7 @@ export class _vidkit extends _emitter {
         this.volume = new _rangeSlider({ target: _slider, vertical: true, events: { input: () => this.setVolume(this.volume.values[0]) } });
 
         // the slider shows over the icon on hover or keyboard focus
-        const _panel = _el("div", "vidkit-panel");
+        const _panel = _vidkit.node("div", "vidkit-panel");
         _panel.append(_slider);
         _wrap.append(this.el.mute, _panel);
         return _wrap;
@@ -313,7 +271,7 @@ export class _vidkit extends _emitter {
         this.track = this.el.track.track;
         this.track.mode = "disabled";
 
-        this.el.caption = _el("div", "vidkit-caption");
+        this.el.caption = _vidkit.node("div", "vidkit-caption");
         this.el.caption.dir = "auto";
         this.el.captions = this.button("vidkit-btn vidkit-cc", ["captions"], () => this.toggleCaptions());
         this.el.captions.setAttribute("aria-label", _vidkit.labels.captions);
@@ -331,7 +289,7 @@ export class _vidkit extends _emitter {
         const _rows = this.more.map((name) => _create[name]?.()).filter(Boolean);
         if (!_rows.length) return null;
 
-        const _wrap = _el("div", "vidkit-more", `<div class="js-dropdown-item"><button class="vidkit-btn js-dropdown-toggle" type="button">${_svg(_vidkit.icons.more, "more")}</button><div class="vidkit-menu js-dropdown-panel"></div></div>`);
+        const _wrap = _vidkit.node("div", "vidkit-more", `<div class="js-dropdown-item"><button class="vidkit-btn js-dropdown-toggle" type="button">${_vidkit.svg(_vidkit.icons.more, "more")}</button><div class="vidkit-menu js-dropdown-panel"></div></div>`);
         const _panel = _wrap.querySelector(".vidkit-menu");
         _panel.append(..._rows);
         this.el.more = _wrap.querySelector("button");
@@ -358,7 +316,7 @@ export class _vidkit extends _emitter {
     }
 
     createSpeeds() {
-        const _row = _el("div", "vidkit-row vidkit-speeds", "<span></span>");
+        const _row = _vidkit.node("div", "vidkit-row vidkit-speeds", "<span></span>");
         _row.dataset.more = "speed";
         _row.setAttribute("role", "group");
         _row.setAttribute("aria-label", _vidkit.labels.speed);
@@ -499,10 +457,10 @@ export class _vidkit extends _emitter {
         if (!this.duration) return;
         const { hint } = this.el;
         const _rect = this.progress.target.getBoundingClientRect();
-        hint.textContent = _time(this.progress.valueAt(e));
+        hint.textContent = _vidkit.formatTime(this.progress.valueAt(e));
 
         const _half = hint.offsetWidth / 2;
-        hint.style.left = `${_clamp(e.clientX - _rect.left, _half, _rect.width - _half)}px`;
+        hint.style.left = `${_vidkit.clamp(e.clientX - _rect.left, _half, _rect.width - _half)}px`;
     }
 
     toggleCaptions() {
@@ -515,7 +473,7 @@ export class _vidkit extends _emitter {
         const _cues = this.track.mode === "disabled" ? [] : [...(this.track.activeCues ?? [])];
         this.el.caption.replaceChildren(
             ..._cues.map((cue) => {
-                const _line = _el("p", "");
+                const _line = _vidkit.node("p", "");
                 const _text = document.createElement("span");
                 _text.append(cue.getCueAsHTML());
                 _line.append(_text);
@@ -557,7 +515,7 @@ export class _vidkit extends _emitter {
 
     seek(time) {
         if (!this.duration) return;
-        this.pending = _clamp(time, 0, this.duration);
+        this.pending = _vidkit.clamp(time, 0, this.duration);
         if (!this.video.seeking) this.seekNext();
         this.updateTime();
     }
@@ -597,7 +555,7 @@ export class _vidkit extends _emitter {
     }
 
     setVolume(value) {
-        this.video.volume = _clamp(value, 0, 1);
+        this.video.volume = _vidkit.clamp(value, 0, 1);
         this.video.muted = this.video.volume === 0;
     }
 
@@ -655,7 +613,7 @@ export class _vidkit extends _emitter {
         const _draw = () => {
             const _progress = _duration ? Math.min((performance.now() - _start) / _duration, 1) : 1;
             _state.amount = amount + (to - amount) * (1 - (1 - _progress) ** 3);
-            const _path = _morphs[name].draw(_state.amount);
+            const _path = _vidkit.morphs[name].draw(_state.amount);
             paths.forEach((path) => path.setAttribute("d", _path));
             if (_progress < 1) _state.frame = requestAnimationFrame(_draw);
         };
@@ -665,7 +623,7 @@ export class _vidkit extends _emitter {
     }
 
     updateTime() {
-        const _label = _time(this.time);
+        const _label = _vidkit.formatTime(this.time);
         if (!this.isScrubbing) this.progress?.set(this.time);
         this.drawWave();
 
@@ -675,7 +633,7 @@ export class _vidkit extends _emitter {
             this.el.current.textContent = _label;
             this.el.current.dataset.size = _label.replace(/\d/g, "0");
         }
-        this.progress?.inputs[0].setAttribute("aria-valuetext", `${_label} / ${_time(this.duration)}`);
+        this.progress?.inputs[0].setAttribute("aria-valuetext", `${_label} / ${_vidkit.formatTime(this.duration)}`);
     }
 
     measureWave() {
@@ -697,14 +655,14 @@ export class _vidkit extends _emitter {
         if (!_waving && this.wave.level < 0.01) this.wave.level = 0;
 
         const _ratio = this.progress.values[0] / this.progress.max;
-        path.setAttribute("d", _wavePath(thumb / 2 + (width - thumb) * _ratio, this.wave.level, _now / 1000));
+        path.setAttribute("d", _vidkit.wavePath(thumb / 2 + (width - thumb) * _ratio, this.wave.level, _now / 1000));
     }
 
     updateDuration() {
         this.isLive = this.video.duration === Infinity;
         this.target.classList.toggle("vidkit-live", this.isLive);
 
-        if (this.el.duration) this.el.duration.textContent = _time(this.duration);
+        if (this.el.duration) this.el.duration.textContent = _vidkit.formatTime(this.duration);
         if (this.progress) {
             this.progress.inputs[0].max = this.duration || 1;
             this.progress.inputs[0].disabled = !this.duration;
@@ -721,7 +679,7 @@ export class _vidkit extends _emitter {
         for (let i = 0; i < buffered.length; i++) {
             if (buffered.start(i) <= currentTime + 0.1) _end = buffered.end(i);
         }
-        this.el.buffer.style.transform = `scaleX(${_clamp(_end / this.duration, 0, 1)})`;
+        this.el.buffer.style.transform = `scaleX(${_vidkit.clamp(_end / this.duration, 0, 1)})`;
     }
 
     updateState() {
@@ -777,5 +735,48 @@ export class _vidkit extends _emitter {
         this.emit("destroy");
 
         this.el = null;
+    }
+
+    static svg(paths, name) {
+        return `<svg data-icon="${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+    }
+
+    static node(tag, className, html = "") {
+        const _node = document.createElement(tag);
+        _node.className = className;
+        _node.innerHTML = html;
+        return _node;
+    }
+
+    static clamp(value, min, max) {
+        return Math.min(max, Math.max(min, value));
+    }
+
+    // 75 to 1:15, 3675 to 1:01:15
+    static formatTime(seconds) {
+        const _total = Math.floor(seconds || 0);
+        const _hours = Math.floor(_total / 3600);
+        const _minutes = Math.floor((_total % 3600) / 60);
+        const _seconds = String(_total % 60).padStart(2, "0");
+
+        return _hours ? `${_hours}:${String(_minutes).padStart(2, "0")}:${_seconds}` : `${_minutes}:${_seconds}`;
+    }
+
+    // from and to have the same number of points, amount goes from 0 to 1
+    static mix(from, to, amount) {
+        return from.map((value, index) => (value + (to[index] - value) * amount).toFixed(2));
+    }
+
+    // starts flat at the thumb and grows as it travels back to the loose start
+    static wavePath(width, level, time) {
+        const _end = Math.max(width, 2);
+        if (!level) return `M2 1H${_end}`;
+
+        const _height = 6 * level * Math.min(1, _end / 100);
+        const _y = (x) => (1 + Math.sin((x / 32 + time) * Math.PI * 2) * _height * (1 - x / _end) ** 1.2).toFixed(2);
+
+        let _path = `M2 ${_y(2)}`;
+        for (let x = 5; x < _end; x += 3) _path += `L${x} ${_y(x)}`;
+        return `${_path}L${_end} 1`;
     }
 }
