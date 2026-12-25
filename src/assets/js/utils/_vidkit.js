@@ -1,4 +1,5 @@
 import { _emitter } from "./_emitter";
+import { _event } from "./_event";
 import { _rangeSlider } from "./_rangeSlider";
 import { _dropdown } from "./_dropdown";
 
@@ -17,8 +18,20 @@ const _el = (tag, className, html = "") => {
     return _node;
 };
 
-// 32px waves, long enough for a 4k screen, it slides by one wave in a loop
-const _wave = `<svg class="vidkit-wave" aria-hidden="true"><path d="M-32 1q8-6 16 0${"t16 0".repeat(256)}" fill="none" stroke="currentColor" vector-effect="non-scaling-stroke"/></svg>`;
+const _wave = '<svg class="vidkit-wave" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+// starts flat at the thumb and grows as it travels back to the loose start
+const _wavePath = (width, level, time) => {
+    const _end = Math.max(width, 2);
+    if (!level) return `M2 1H${_end}`;
+
+    const _height = 6 * level * Math.min(1, _end / 100);
+    const _y = (x) => (1 + Math.sin((x / 32 + time) * Math.PI * 2) * _height * (1 - x / _end) ** 1.2).toFixed(2);
+
+    let _path = `M2 ${_y(2)}`;
+    for (let x = 5; x < _end; x += 3) _path += `L${x} ${_y(x)}`;
+    return `${_path}L${_end} 1`;
+};
 
 const _clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -80,6 +93,7 @@ export class _vidkit extends _emitter {
         this.pointer = "mouse";
         this.timer = null;
         this.frame = null;
+        this.wave = { path: null, width: 0, level: 0, last: 0 };
         this.abort = new AbortController();
 
         if (this.video) this.init();
@@ -110,6 +124,13 @@ export class _vidkit extends _emitter {
 
         this.create();
         this.bind();
+
+        if (this.wave.path) {
+            this.offWave = _event.observeResize(() => {
+                this.measureWave();
+                this.drawWave();
+            }, this.progress.target);
+        }
 
         this.updateDuration();
         this.updateBuffer();
@@ -164,7 +185,11 @@ export class _vidkit extends _emitter {
     createProgress() {
         const _slider = this.slider("vidkit-progress", _vidkit.labels.progress, '<div class="vidkit-buffer"></div>');
         this.el.buffer = _slider.querySelector(".vidkit-buffer");
-        if (this.line === "wave") _slider.querySelector(".vidkit-fill").innerHTML = _wave;
+        if (this.line === "wave") {
+            _slider.querySelector(".vidkit-fill").innerHTML = _wave;
+            this.wave.path = _slider.querySelector(".vidkit-wave path");
+            this.wave.reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+        }
 
         this.progress = new _rangeSlider({
             target: _slider,
@@ -370,6 +395,7 @@ export class _vidkit extends _emitter {
     wake(delay = 2500) {
         clearTimeout(this.timer);
         this.target.classList.remove("vidkit-idle");
+        this.measureWave();
         this.updateTime();
         this.run();
         if (!this.video.paused) this.timer = setTimeout(() => this.sleep(), delay);
@@ -381,10 +407,10 @@ export class _vidkit extends _emitter {
         if (!this.video.paused) this.target.classList.add("vidkit-idle");
     }
 
-    // only while playing with the bar shown
+    // only while playing with the bar shown, and until the wave is flat
     run() {
         cancelAnimationFrame(this.frame);
-        if (this.video.paused || this.isIdle) return;
+        if (this.isIdle || (this.video.paused && !this.wave.level)) return;
 
         this.frame = requestAnimationFrame(() => {
             this.updateTime();
@@ -395,6 +421,7 @@ export class _vidkit extends _emitter {
     updateTime() {
         const _label = _time(this.time);
         if (!this.isScrubbing) this.progress?.set(this.time);
+        this.drawWave();
 
         if (this.label === _label) return;
         this.label = _label;
@@ -402,11 +429,37 @@ export class _vidkit extends _emitter {
         this.progress?.inputs[0].setAttribute("aria-valuetext", `${_label} / ${_time(this.duration)}`);
     }
 
+    measureWave() {
+        if (!this.wave.path) return;
+        this.wave.width = this.progress.target.offsetWidth;
+        this.wave.thumb = this.progress.target.offsetHeight;
+    }
+
+    // waves while playing, eases to flat when paused, dragging or loading
+    drawWave() {
+        const { path, width, thumb, reduce } = this.wave;
+        if (!path || !width) return;
+
+        const _now = performance.now();
+        const _waving = !this.video.paused && !reduce.matches && !this.target.classList.contains("vidkit-buffering");
+        const _delta = Math.min(_now - this.wave.last, 50);
+        this.wave.last = _now;
+        this.wave.level += (Number(_waving) - this.wave.level) * (1 - Math.exp(-_delta / 140));
+        if (!_waving && this.wave.level < 0.01) this.wave.level = 0;
+
+        const _ratio = this.progress.values[0] / this.progress.max;
+        path.setAttribute("d", _wavePath(thumb / 2 + (width - thumb) * _ratio, this.wave.level, _now / 1000));
+    }
+
     updateDuration() {
         this.isLive = this.video.duration === Infinity;
         this.target.classList.toggle("vidkit-live", this.isLive);
 
-        if (this.el.duration) this.el.duration.textContent = _time(this.duration);
+        if (this.el.duration) {
+            this.el.duration.textContent = _time(this.duration);
+            // digits differ in width, so the bar doesn't move every second
+            this.el.current.style.minWidth = `${_time(this.duration).length}ch`;
+        }
         if (this.progress) {
             this.progress.inputs[0].max = this.duration || 1;
             this.progress.inputs[0].disabled = !this.duration;
@@ -452,6 +505,7 @@ export class _vidkit extends _emitter {
         this.abort.abort();
         this.player.off("error", this.onError);
         this.player.off("destroy", this.onDestroy);
+        this.offWave?.();
         this.progress?.destroy();
         this.volume?.destroy();
         this.menu?.destroy();

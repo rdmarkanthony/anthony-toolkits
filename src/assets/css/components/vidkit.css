@@ -163,6 +163,10 @@
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
     }
+    .vidkit-time > :first-child {
+        display: inline-block;
+        text-align: right;
+    }
     .vidkit-duration {
         opacity: 0.65;
     }
@@ -224,14 +228,10 @@
         margin: 0 0.375rem;
     }
 
-    /* wavy progress: the played part waves, flat while paused, dragging or loading */
+    /* wavy progress, the line is drawn by the script */
     [data-vidkit-progress="wave"] .vidkit-progress .vidkit-fill {
-        height: 1rem;
-        overflow: clip;
-        border-radius: 0;
         background: none;
         color: var(--vidkit-accent);
-        mask-image: linear-gradient(to right, transparent, #000 0.375rem);
     }
     [data-vidkit-progress="wave"] .vidkit-progress .vidkit-track {
         clip-path: inset(0 0 0 calc(var(--thumb-size) / 2 + (100% - var(--thumb-size)) * var(--end, 0)));
@@ -243,27 +243,7 @@
         width: 100%;
         height: 2px;
         overflow: visible;
-        animation: vidkit-wave 1.6s linear infinite paused;
-    }
-    /* not 0, browsers skip drawing a shape with no height */
-    .vidkit-wave path {
         stroke-width: 0.25rem;
-        transform: scaleY(0.01);
-        transform-origin: 0 1px;
-        transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    @media (prefers-reduced-motion: no-preference) {
-        .video-playing:not(.vidkit-buffering) .vidkit-wave path {
-            transform: none;
-        }
-        .video-playing:not(.vidkit-buffering, .vidkit-idle) .vidkit-wave {
-            animation-play-state: running;
-        }
-    }
-    @keyframes vidkit-wave {
-        to {
-            translate: 32px 0;
-        }
     }
 
     .vidkit-volume {
