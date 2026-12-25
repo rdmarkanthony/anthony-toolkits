@@ -3,9 +3,9 @@ import { _emitter } from "./_emitter";
 // usage: new _accordion({ target, closeOthers, openFirst, duration, events })
 // markup: target > .js-accordion-set > .js-accordion-set-title (a button) + .js-accordion-set-content
 // open set gets .active, closed ones hidden="until-found"
-let _count = 0;
-
 export class _accordion extends _emitter {
+    static count = 0;
+
     constructor(props = {}) {
         super(props.events);
 
@@ -32,7 +32,7 @@ export class _accordion extends _emitter {
         this.sets.forEach((set, index) => {
             const { title, content } = this.parts(set);
 
-            content.id ||= `accordion-${++_count}`;
+            content.id ||= `accordion-${++_accordion.count}`;
             title.setAttribute("aria-controls", content.id);
 
             if (title.tagName !== "BUTTON") {

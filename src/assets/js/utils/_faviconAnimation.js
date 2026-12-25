@@ -4,19 +4,9 @@ import { _emitter } from "./_emitter";
 // usage: new _faviconAnimation({ svg: (progress) => "<svg>...</svg>", steps, fps, loop, autoplay, size, events })
 // or files: new _faviconAnimation({ frames: { count, path, type, digits, step }, fps })
 // one plays at a time, play() stops the other; safari keeps the first icon, reduced motion shows the first frame (last with loop: false)
-let _active = null;
-
-// a worker timer keeps its pace in background tabs, setInterval there drops to once a second
-const _createTimer = () => {
-    try {
-        const _code = "let t; onmessage = (e) => { clearInterval(t); if (e.data) t = setInterval(() => postMessage(0), e.data); };";
-        return new Worker(URL.createObjectURL(new Blob([_code], { type: "text/javascript" })));
-    } catch {
-        return null;
-    }
-};
-
 export class _faviconAnimation extends _emitter {
+    static active = null;
+
     constructor(props = {}) {
         super(props.events);
 
@@ -111,8 +101,8 @@ export class _faviconAnimation extends _emitter {
 
     attach() {
         if (this.el.link.isConnected) return;
-        if (_active && _active !== this) _active.stop();
-        _active = this;
+        if (_faviconAnimation.active && _faviconAnimation.active !== this) _faviconAnimation.active.stop();
+        _faviconAnimation.active = this;
 
         // the page's own icons, put back on stop()
         this.el.icons = [...document.querySelectorAll('link[rel~="icon"]')];
@@ -124,7 +114,7 @@ export class _faviconAnimation extends _emitter {
         this.el.link?.remove();
         this.el.icons.forEach((icon) => document.head.append(icon));
         this.el.icons = [];
-        if (_active === this) _active = null;
+        if (_faviconAnimation.active === this) _faviconAnimation.active = null;
     }
 
     play() {
@@ -139,7 +129,7 @@ export class _faviconAnimation extends _emitter {
         this.prepare();
 
         // not rAF, it stops in background tabs; setInterval if a worker isn't allowed (csp)
-        this.worker ??= _createTimer();
+        this.worker ??= _faviconAnimation.createTimer();
         if (this.worker) {
             this.worker.onmessage = () => this.tick();
             this.worker.postMessage(1000 / this.fps);
@@ -210,5 +200,15 @@ export class _faviconAnimation extends _emitter {
         this.el.link = null;
         this.el.canvas = null;
         this.context = null;
+    }
+
+    // a worker timer keeps its pace in background tabs, setInterval there drops to once a second
+    static createTimer() {
+        try {
+            const _code = "let t; onmessage = (e) => { clearInterval(t); if (e.data) t = setInterval(() => postMessage(0), e.data); };";
+            return new Worker(URL.createObjectURL(new Blob([_code], { type: "text/javascript" })));
+        } catch {
+            return null;
+        }
     }
 }

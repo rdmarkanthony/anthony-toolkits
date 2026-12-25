@@ -7,22 +7,20 @@ import { gsap } from "gsap";
 import { _emitter } from "./_emitter";
 import { _event } from "./_event";
 
-const _wrapProgress = gsap.utils.wrap(0, 1);
-
-let _timeline = null;
-const _pageTimeline = () => (_timeline ??= new ScrollTimeline({ source: document.documentElement }));
-const _scrollTimeline = () => "ScrollTimeline" in window && CSS.supports("animation-timeline: view()");
-
 const _importDraggable = () => Promise.all([import("gsap/Draggable"), import("gsap/InertiaPlugin")]);
 
 export class _horizontalLoop extends _emitter {
+    static wrapProgress = gsap.utils.wrap(0, 1);
+
+    static timeline = null;
+
     constructor({ target, speed = 1, paused = false, center = false, snap = true, draggable = true, pauseOnHover = false, scroll = 0, events }) {
         super(events);
 
         this.target = target ?? null;
         this.speed = speed * 100;
         this.factor = scroll;
-        this.linked = scroll !== 0 && _scrollTimeline();
+        this.linked = scroll !== 0 && _horizontalLoop.scrollTimeline();
         this.center = center;
         this.snap = snap;
         this.pauseOnHover = pauseOnHover;
@@ -206,7 +204,7 @@ export class _horizontalLoop extends _emitter {
         this.start = null;
 
         this.animations = this.items.map((item, i) => {
-            if (!manual) return item.animate(this.frames[i], { timeline: _pageTimeline(), fill: "both" });
+            if (!manual) return item.animate(this.frames[i], { timeline: _horizontalLoop.pageTimeline(), fill: "both" });
 
             const _animation = item.animate(this.keyframes(i), { duration: 1000, fill: "both" });
             _animation.pause();
@@ -223,7 +221,7 @@ export class _horizontalLoop extends _emitter {
         const _phase = this.timeline.time() * this.speed;
 
         if (this.manual) {
-            const _time = _wrapProgress((_phase + this.factor * window.scrollY) / this.totalWidth) * 1000;
+            const _time = _horizontalLoop.wrapProgress((_phase + this.factor * window.scrollY) / this.totalWidth) * 1000;
             this.animations.forEach((animation) => (animation.currentTime = _time));
             return;
         }
@@ -373,7 +371,7 @@ export class _horizontalLoop extends _emitter {
     move(px) {
         if (!this.timeline || this.holds.has("drag")) return;
         gsap.killTweensOf(this.timeline);
-        this.timeline.progress(_wrapProgress(this.timeline.progress() + px / this.totalWidth));
+        this.timeline.progress(_horizontalLoop.wrapProgress(this.timeline.progress() + px / this.totalWidth));
         this.dirty = true;
     }
 
@@ -393,7 +391,7 @@ export class _horizontalLoop extends _emitter {
         const _xAt = (progress) => this.draggable.startX + (_startProgress - progress) / _ratio;
 
         this.proxy = document.createElement("div");
-        const _align = () => _tl.progress(_wrapProgress(_progressAt(this.draggable.x)));
+        const _align = () => _tl.progress(_horizontalLoop.wrapProgress(_progressAt(this.draggable.x)));
 
         [this.draggable] = Draggable.create(this.proxy, {
             trigger: this.target,
@@ -476,5 +474,13 @@ export class _horizontalLoop extends _emitter {
         this.target.querySelectorAll(":scope > .is-clone").forEach((clone) => clone.remove());
         this.items = [];
         this.target = null;
+    }
+
+    static pageTimeline() {
+        return (_horizontalLoop.timeline ??= new ScrollTimeline({ source: document.documentElement }));
+    }
+
+    static scrollTimeline() {
+        return "ScrollTimeline" in window && CSS.supports("animation-timeline: view()");
     }
 }

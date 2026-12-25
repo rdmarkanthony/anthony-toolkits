@@ -3,9 +3,9 @@ import { _emitter } from "./_emitter";
 // counts the target's text from one number to another
 // usage: new _countUp({ target, from, to, decimals, duration, events }), a new count on the same target stops the running one
 // events: update (count.value, each step), complete
-const _running = new WeakMap();
-
 export class _countUp extends _emitter {
+    static running = new WeakMap();
+
     constructor(props) {
         super(props.events);
 
@@ -32,8 +32,8 @@ export class _countUp extends _emitter {
     }
 
     init() {
-        _running.get(this.target)?.stop();
-        _running.set(this.target, this);
+        _countUp.running.get(this.target)?.stop();
+        _countUp.running.set(this.target, this);
 
         this.animate();
     }
@@ -70,7 +70,7 @@ export class _countUp extends _emitter {
 
         this.animating = false;
 
-        if (_running.get(this.target) === this) _running.delete(this.target);
+        if (_countUp.running.get(this.target) === this) _countUp.running.delete(this.target);
     }
 
     updateText(value) {

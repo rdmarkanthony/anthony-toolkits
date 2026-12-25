@@ -5,15 +5,13 @@ import { _event } from "./_event";
 // usage: new _snapSlider({ target, events }), target holds .js-snap-track (the scroller, cards inside)
 // optional .js-snap-prev/.js-snap-next; duration (ms), ease for the glide
 // cards get --offset (-1 to 1) and --near (1 to 0) for css; events update (on scroll), change (slider.current)
-const _easeOut = (t) => 1 - Math.pow(1 - t, 4);
-
 export class _snapSlider extends _emitter {
     constructor(props) {
         super(props.events);
 
         this.target = props.target ?? null;
         this.duration = props.duration ?? 800;
-        this.ease = props.ease ?? _easeOut;
+        this.ease = props.ease ?? _snapSlider.easeOut;
 
         this.el = {};
         this.frame = null;
@@ -209,5 +207,9 @@ export class _snapSlider extends _emitter {
         _track.removeEventListener("click", this.handlers.click, true);
         this.el.prev?.removeEventListener("click", this.handlers.prev);
         this.el.next?.removeEventListener("click", this.handlers.next);
+    }
+
+    static easeOut(t) {
+        return 1 - Math.pow(1 - t, 4);
     }
 }

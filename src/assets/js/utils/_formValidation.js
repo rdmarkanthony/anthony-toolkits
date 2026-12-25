@@ -5,31 +5,31 @@ import { _emitter } from "./_emitter";
 // a field checks on blur once it has a value, then on each input, all of them on submit; live: true checks on input from the start
 // input gets aria-invalid, its .js-field wrapper data-invalid/data-valid, a .js-field-error inside it the message (all optional, events work without)
 // rules: { selector: (input, form) => true or a message }, messages: { valueMissing: "..." } or per input data-message-value-missing="..."
-const _keys = ["valueMissing", "typeMismatch", "badInput", "patternMismatch", "tooShort", "tooLong", "rangeUnderflow", "rangeOverflow", "stepMismatch", "customError"];
-
-const _messages = {
-    valueMissing: (input) => (input.type === "checkbox" ? "Please tick this box." : input.type === "radio" || input.tagName === "SELECT" ? "Please choose one." : "This field is required."),
-    typeMismatch: (input) => (input.type === "email" ? "Enter a valid email address." : input.type === "url" ? "Enter a valid link, with https://." : "Enter a valid value."),
-    badInput: () => "Enter a number.",
-    patternMismatch: (input) => input.title || "Use the format asked for.",
-    tooShort: (input) => `Use at least ${input.minLength} characters.`,
-    tooLong: (input) => `Use at most ${input.maxLength} characters.`,
-    rangeUnderflow: (input) => `Use ${input.min} or more.`,
-    rangeOverflow: (input) => `Use ${input.max} or less.`,
-    stepMismatch: () => "Use a valid value.",
-    customError: (input) => input.validationMessage,
-};
-
-let _count = 0;
-
 export class _formValidation extends _emitter {
+    static keys = ["valueMissing", "typeMismatch", "badInput", "patternMismatch", "tooShort", "tooLong", "rangeUnderflow", "rangeOverflow", "stepMismatch", "customError"];
+
+    static messages = {
+        valueMissing: (input) => (input.type === "checkbox" ? "Please tick this box." : input.type === "radio" || input.tagName === "SELECT" ? "Please choose one." : "This field is required."),
+        typeMismatch: (input) => (input.type === "email" ? "Enter a valid email address." : input.type === "url" ? "Enter a valid link, with https://." : "Enter a valid value."),
+        badInput: () => "Enter a number.",
+        patternMismatch: (input) => input.title || "Use the format asked for.",
+        tooShort: (input) => `Use at least ${input.minLength} characters.`,
+        tooLong: (input) => `Use at most ${input.maxLength} characters.`,
+        rangeUnderflow: (input) => `Use ${input.min} or more.`,
+        rangeOverflow: (input) => `Use ${input.max} or less.`,
+        stepMismatch: () => "Use a valid value.",
+        customError: (input) => input.validationMessage,
+    };
+
+    static count = 0;
+
     constructor(props = {}) {
         super(props.events);
 
         this.target = props.target ?? null;
         this.live = props.live ?? false;
         this.rules = props.rules ?? {};
-        this.messages = { ..._messages, ...props.messages };
+        this.messages = { ..._formValidation.messages, ...props.messages };
 
         this.field = null;
         this.message = "";
@@ -94,7 +94,7 @@ export class _formValidation extends _emitter {
 
     messageFor(input) {
         const _validity = input.validity;
-        const _key = _keys.find((key) => _validity[key]);
+        const _key = _formValidation.keys.find((key) => _validity[key]);
         if (!_key) return "";
 
         const _data = input.dataset[`message${_key[0].toUpperCase()}${_key.slice(1)}`] ?? (_key !== "customError" ? input.dataset.message : null);
@@ -155,7 +155,7 @@ export class _formValidation extends _emitter {
         const _error = _wrap?.querySelector(".js-field-error");
         if (!_error) return;
 
-        _error.id ||= `field-error-${++_count}`;
+        _error.id ||= `field-error-${++_formValidation.count}`;
         _error.textContent = message;
         _error.hidden = !message;
 

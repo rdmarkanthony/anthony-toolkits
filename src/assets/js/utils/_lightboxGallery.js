@@ -8,15 +8,6 @@ import { _snapSlider } from "./_snapSlider";
 // <a href="large.jpg" data-lightbox-gallery="trip" data-caption="..." data-thumb="small.jpg"><img src="small.jpg" alt="..." /></a>
 // open(links or [{ src, thumb, caption, alt }], index), close(); events open, change (gallery.index), close
 // classes: override with Object.assign(_lightboxGallery.classes, {...})
-const _arrow = (d) => `<svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-
-const _el = (tag, className, attrs = {}) => {
-    const _node = document.createElement(tag);
-    _node.className = className;
-    Object.entries(attrs).forEach(([key, value]) => _node.setAttribute(key, value));
-    return _node;
-};
-
 export class _lightboxGallery extends _emitter {
     static classes = {
         cover: "bg-gray-950/95",
@@ -117,19 +108,19 @@ export class _lightboxGallery extends _emitter {
 
     build() {
         const _many = this.items.length > 1;
-        const _root = _el("div", this.classes.root, { role: "dialog", "aria-modal": "true", "aria-label": "Image gallery", tabindex: "-1" });
-        const _stage = _el("div", this.classes.stage);
-        const _track = _el("ul", `js-snap-track ${this.classes.track}`);
+        const _root = _lightboxGallery.node("div", this.classes.root, { role: "dialog", "aria-modal": "true", "aria-label": "Image gallery", tabindex: "-1" });
+        const _stage = _lightboxGallery.node("div", this.classes.stage);
+        const _track = _lightboxGallery.node("ul", `js-snap-track ${this.classes.track}`);
 
         this.items.forEach((item) => {
-            const _slide = _el("li", this.classes.slide);
-            const _image = _el("img", this.classes.image, { alt: item.alt, draggable: "false", decoding: "async" });
+            const _slide = _lightboxGallery.node("li", this.classes.slide);
+            const _image = _lightboxGallery.node("img", this.classes.image, { alt: item.alt, draggable: "false", decoding: "async" });
             _image.dataset.src = item.src;
             _image.addEventListener("load", () => (_image.dataset.loaded = ""), { once: true });
             _slide.append(_image);
 
             if (item.caption) {
-                const _caption = _el("p", this.classes.caption);
+                const _caption = _lightboxGallery.node("p", this.classes.caption);
                 _caption.textContent = item.caption;
                 _slide.append(_caption);
             }
@@ -140,22 +131,22 @@ export class _lightboxGallery extends _emitter {
         _root.append(_stage);
 
         if (_many) {
-            const _counter = _el("p", this.classes.counter, { "aria-live": "polite" });
-            const _prev = _el("button", `js-snap-prev ${this.classes.arrow} ${this.classes.prev}`, { type: "button", "aria-label": "Previous image" });
-            const _next = _el("button", `js-snap-next ${this.classes.arrow} ${this.classes.next}`, { type: "button", "aria-label": "Next image" });
-            _prev.innerHTML = _arrow("m15 18-6-6 6-6");
-            _next.innerHTML = _arrow("m9 18 6-6-6-6");
+            const _counter = _lightboxGallery.node("p", this.classes.counter, { "aria-live": "polite" });
+            const _prev = _lightboxGallery.node("button", `js-snap-prev ${this.classes.arrow} ${this.classes.prev}`, { type: "button", "aria-label": "Previous image" });
+            const _next = _lightboxGallery.node("button", `js-snap-next ${this.classes.arrow} ${this.classes.next}`, { type: "button", "aria-label": "Next image" });
+            _prev.innerHTML = _lightboxGallery.arrow("m15 18-6-6 6-6");
+            _next.innerHTML = _lightboxGallery.arrow("m9 18 6-6-6-6");
             _stage.append(_prev, _next);
             _root.prepend(_counter);
             this.el.counter = _counter;
         }
 
         if (_many && this.thumbs) {
-            const _thumbs = _el("div", this.classes.thumbs);
-            _thumbs.append(_el("span", `js-hover-indicator ${this.classes.indicator}`));
+            const _thumbs = _lightboxGallery.node("div", this.classes.thumbs);
+            _thumbs.append(_lightboxGallery.node("span", `js-hover-indicator ${this.classes.indicator}`));
             this.items.forEach((item, i) => {
-                const _thumb = _el("button", this.classes.thumb, { type: "button", "aria-label": `Show image ${i + 1}` });
-                _thumb.append(_el("img", "size-full object-cover", { src: item.thumb, alt: "", draggable: "false" }));
+                const _thumb = _lightboxGallery.node("button", this.classes.thumb, { type: "button", "aria-label": `Show image ${i + 1}` });
+                _thumb.append(_lightboxGallery.node("img", "size-full object-cover", { src: item.thumb, alt: "", draggable: "false" }));
                 _thumb.addEventListener("click", () => this.slider.show(i));
                 _thumbs.append(_thumb);
             });
@@ -211,5 +202,16 @@ export class _lightboxGallery extends _emitter {
             this.lightbox.destroy();
             this.cleanup();
         }
+    }
+
+    static arrow(d) {
+        return `<svg class="size-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+    }
+
+    static node(tag, className, attrs = {}) {
+        const _node = document.createElement(tag);
+        _node.className = className;
+        Object.entries(attrs).forEach(([key, value]) => _node.setAttribute(key, value));
+        return _node;
     }
 }

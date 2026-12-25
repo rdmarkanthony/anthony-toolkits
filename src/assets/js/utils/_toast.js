@@ -4,61 +4,6 @@ import { _emitter } from "./_emitter";
 // type: "success" | "error" | "loading", duration ms (0 stays), action: { label, onClick(toast) }, events: { close }
 // _toast.promise(promise, { loading, success, error }) shows loading, then done or failed, resolves to the result
 // pauses on hover and focus, swipe sideways to close, the newest _toast.max stay on screen
-const _easing = "cubic-bezier(0.22, 1, 0.36, 1)";
-const _stacks = {};
-const _live = {};
-
-const _reduce = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const _isTop = (place) => place.startsWith("top");
-
-// slides the others to their new spot when one is added or removed
-const _flip = (stack, change) => {
-    const _items = [...stack.children];
-    const _before = _items.map((item) => item.getBoundingClientRect().top);
-    change();
-    if (_reduce()) return;
-
-    _items.forEach((item, index) => {
-        const _delta = item.isConnected && _before[index] - item.getBoundingClientRect().top;
-        if (_delta) item.animate({ translate: [`0 ${_delta}px`, "0 0"] }, { duration: 300, easing: _easing, composite: "add" });
-    });
-};
-
-const _stack = (place) => {
-    if (!_live.polite) {
-        ["polite", "assertive"].forEach((level) => {
-            _live[level] = document.createElement("div");
-            _live[level].className = "sr-only";
-            _live[level].setAttribute("aria-live", level);
-            document.body.append(_live[level]);
-        });
-
-        document.addEventListener("visibilitychange", () => _toast.items.forEach((toast) => (document.hidden ? toast.pause() : toast.resume())));
-    }
-
-    if (!_stacks[place]) {
-        const _el = document.createElement("section");
-        _el.popover = "manual";
-        _el.setAttribute("aria-label", "Notifications");
-        _el.className = `${_toast.classes.stack} ${_toast.classes.places[place] ?? ""}`;
-
-        const _each = (callback) => _toast.items.forEach((toast) => toast.place === place && callback(toast));
-        _el.addEventListener("pointerenter", () => _each((toast) => toast.pause()));
-        _el.addEventListener("pointerleave", () => !_el.contains(document.activeElement) && _each((toast) => toast.resume()));
-        _el.addEventListener("focusin", () => _each((toast) => toast.pause()));
-        _el.addEventListener("focusout", (e) => !_el.contains(e.relatedTarget) && !_el.matches(":hover") && _each((toast) => toast.resume()));
-
-        document.body.append(_el);
-        _stacks[place] = _el;
-    }
-
-    // shown again so it sits above a dialog opened after it
-    const _el = _stacks[place];
-    if (_el.matches(":popover-open")) _el.hidePopover();
-    _el.showPopover();
-
-    return _el;
-};
 
 class _toastItem extends _emitter {
     constructor(text, options = {}) {
@@ -79,9 +24,9 @@ class _toastItem extends _emitter {
         this.closeButton.addEventListener("click", () => this.close());
         this.swipe();
 
-        const _el = _stack(this.place);
-        _flip(_el, () => (_isTop(this.place) ? _el.prepend(this.el) : _el.append(this.el)));
-        if (!_reduce()) this.el.animate({ opacity: [0, 1], translate: [_isTop(this.place) ? "0 -1rem" : "0 1rem", "0 0"] }, { duration: 400, easing: _easing });
+        const _el = _toast.stack(this.place);
+        _toast.flip(_el, () => (_toast.isTop(this.place) ? _el.prepend(this.el) : _el.append(this.el)));
+        if (!_toast.reduce()) this.el.animate({ opacity: [0, 1], translate: [_toast.isTop(this.place) ? "0 -1rem" : "0 1rem", "0 0"] }, { duration: 400, easing: _toast.easing });
 
         _toast.items.push(this);
         this.update(text, options);
@@ -107,7 +52,7 @@ class _toastItem extends _emitter {
             this.action.hidden = !options.action;
         }
 
-        const _region = _live[_type === "error" ? "assertive" : "polite"];
+        const _region = _toast.live[_type === "error" ? "assertive" : "polite"];
         _region.textContent = "";
         requestAnimationFrame(() => (_region.textContent = text));
 
@@ -154,7 +99,7 @@ class _toastItem extends _emitter {
             _start = null;
             if (Math.abs(_x) > 60) return this.close(_x);
 
-            this.el.animate({ translate: [`${_x}px 0`, "0 0"], opacity: [this.el.style.opacity, 1] }, { duration: 250, easing: _easing });
+            this.el.animate({ translate: [`${_x}px 0`, "0 0"], opacity: [this.el.style.opacity, 1] }, { duration: 250, easing: _toast.easing });
             this.el.style.translate = this.el.style.opacity = "";
             _x = 0;
         };
@@ -173,17 +118,21 @@ class _toastItem extends _emitter {
         const _el = this.el.parentElement;
         if (_el.contains(document.activeElement)) document.activeElement.blur();
 
-        if (!_reduce()) {
+        if (!_toast.reduce()) {
             const _to = x ? `${Math.sign(x) * 120 + x}px 0` : this.el.style.translate || "0 0";
             await this.el.animate({ opacity: [getComputedStyle(this.el).opacity, 0], translate: [this.el.style.translate || "0 0", _to], scale: [1, x ? 1 : 0.95] }, { duration: 200, easing: "ease-in", fill: "forwards" }).finished;
         }
 
-        _flip(_el, () => this.el.remove());
+        _toast.flip(_el, () => this.el.remove());
         this.emit("close");
     }
 }
 
 export const _toast = {
+    easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+    stacks: {},
+    live: {},
+
     // override with Object.assign(_toast.classes, {...}), the toast gets data-type
     classes: {
         stack: "pointer-events-none fixed inset-auto m-0 flex w-[min(100%-2rem,24rem)] flex-col gap-2 overflow-visible border-0 bg-transparent p-0",
@@ -234,5 +183,62 @@ export const _toast = {
 
     clear() {
         [..._toast.items].forEach((toast) => toast.close());
+    },
+
+    reduce() {
+        return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    },
+
+    isTop(place) {
+        return place.startsWith("top");
+    },
+
+    // slides the others to their new spot when one is added or removed
+    flip(stack, change) {
+        const _items = [...stack.children];
+        const _before = _items.map((item) => item.getBoundingClientRect().top);
+        change();
+        if (_toast.reduce()) return;
+
+        _items.forEach((item, index) => {
+            const _delta = item.isConnected && _before[index] - item.getBoundingClientRect().top;
+            if (_delta) item.animate({ translate: [`0 ${_delta}px`, "0 0"] }, { duration: 300, easing: _toast.easing, composite: "add" });
+        });
+    },
+
+    stack(place) {
+        if (!_toast.live.polite) {
+            ["polite", "assertive"].forEach((level) => {
+                _toast.live[level] = document.createElement("div");
+                _toast.live[level].className = "sr-only";
+                _toast.live[level].setAttribute("aria-live", level);
+                document.body.append(_toast.live[level]);
+            });
+
+            document.addEventListener("visibilitychange", () => _toast.items.forEach((toast) => (document.hidden ? toast.pause() : toast.resume())));
+        }
+
+        if (!_toast.stacks[place]) {
+            const _el = document.createElement("section");
+            _el.popover = "manual";
+            _el.setAttribute("aria-label", "Notifications");
+            _el.className = `${_toast.classes.stack} ${_toast.classes.places[place] ?? ""}`;
+
+            const _each = (callback) => _toast.items.forEach((toast) => toast.place === place && callback(toast));
+            _el.addEventListener("pointerenter", () => _each((toast) => toast.pause()));
+            _el.addEventListener("pointerleave", () => !_el.contains(document.activeElement) && _each((toast) => toast.resume()));
+            _el.addEventListener("focusin", () => _each((toast) => toast.pause()));
+            _el.addEventListener("focusout", (e) => !_el.contains(e.relatedTarget) && !_el.matches(":hover") && _each((toast) => toast.resume()));
+
+            document.body.append(_el);
+            _toast.stacks[place] = _el;
+        }
+
+        // shown again so it sits above a dialog opened after it
+        const _el = _toast.stacks[place];
+        if (_el.matches(":popover-open")) _el.hidePopover();
+        _el.showPopover();
+
+        return _el;
     },
 };
