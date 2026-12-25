@@ -254,18 +254,51 @@
         stroke-width: 0.25rem;
     }
 
-    .vidkit-volume {
-        display: flex;
-        align-items: center;
-    }
-    .vidkit-volume .range-slider {
-        width: 4rem;
-        margin: 0 0.5rem 0 0.25rem;
-    }
-
+    .vidkit-volume,
     .vidkit-speed {
         position: relative;
     }
+
+    /* volume, the slider shows on hover, on touch the icon only mutes */
+    .vidkit-panel {
+        --vidkit-accent: var(--vidkit-text);
+        --vidkit-bar-text: var(--vidkit-text);
+        position: absolute;
+        right: 50%;
+        bottom: calc(100% + 0.5rem);
+        padding: 0.875rem 1rem;
+        translate: 50% 0.25rem;
+        border-radius: min(var(--vidkit-radius), 1rem);
+        background: var(--vidkit-bg);
+        color: var(--vidkit-text);
+        backdrop-filter: blur(1rem);
+        opacity: 0;
+        visibility: hidden;
+        transition:
+            opacity 0.2s 0.15s,
+            translate 0.3s 0.15s cubic-bezier(0.16, 1, 0.3, 1),
+            visibility 0.2s 0.15s;
+    }
+    .vidkit-panel .range-slider {
+        width: 5.5rem;
+    }
+    /* keeps the hover between the icon and the panel */
+    .vidkit-panel::after {
+        position: absolute;
+        inset: 100% 0 auto;
+        height: 0.5rem;
+        content: "";
+    }
+    .vidkit-volume:is(:hover, :active, :has(:focus-visible)) .vidkit-panel {
+        translate: 50% 0;
+        opacity: 1;
+        visibility: visible;
+        transition-delay: 0s;
+    }
+    .vidkit-bar:has(.vidkit-menu[data-open]) .vidkit-panel {
+        display: none;
+    }
+
     .vidkit-speed .vidkit-btn {
         padding: 0 0.375rem;
     }
@@ -329,9 +362,8 @@
         visibility: hidden;
     }
 
-    /* small players, and phones where the volume is on the device */
+    /* small players */
     @container (width < 30rem) {
-        .vidkit-volume .range-slider,
         .vidkit-duration {
             display: none;
         }
@@ -357,7 +389,7 @@
         }
     }
     @media (hover: none) {
-        .vidkit-volume .range-slider {
+        .vidkit-panel {
             display: none;
         }
     }
@@ -365,6 +397,7 @@
     @media (prefers-reduced-motion: reduce) {
         .vidkit-bar,
         .vidkit-big,
+        .vidkit-panel,
         .vidkit-menu {
             transition-property: opacity, visibility;
         }

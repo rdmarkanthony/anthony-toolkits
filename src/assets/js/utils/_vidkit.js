@@ -235,7 +235,10 @@ export class _vidkit extends _emitter {
         _slider.querySelector("input").step = 0.05;
         this.volume = new _rangeSlider({ target: _slider, events: { input: () => this.setVolume(this.volume.values[0]) } });
 
-        _wrap.append(this.el.mute, _slider);
+        // the slider shows over the icon on hover or keyboard focus
+        const _panel = _el("div", "vidkit-panel");
+        _panel.append(_slider);
+        _wrap.append(this.el.mute, _panel);
         return _wrap;
     }
 
