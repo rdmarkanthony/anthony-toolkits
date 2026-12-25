@@ -29,6 +29,14 @@ title: Vidkit | Anthony Toolkits
         ]
     },
     {
+        title: 'Wavy progress',
+        description: 'The played part waves while the video plays, and goes flat when it is paused or dragged. It stays straight for people who turned animations off.',
+        players: [
+            { label: 'Wave', attrs: 'data-vidkit-progress="wave"', src: video, poster: poster },
+            { label: 'With a theme', note: 'wave + brand', attrs: 'data-vidkit-progress="wave" data-vidkit-theme="brand"', src: video, poster: poster }
+        ]
+    },
+    {
         title: 'Themes',
         description: 'Light is included. A theme is a few colors and sizes in CSS, or change only the accent of one player.',
         players: [
@@ -46,7 +54,7 @@ title: Vidkit | Anthony Toolkits
         <div class="mt-8 grid gap-10 md:grid-cols-2">
             {% for player in group.players %}
             <div class="flex flex-col gap-3">
-                <p class="font-semibold">{{ player.label }} <code class="ml-2 font-mono text-xs font-normal text-gray-500">{{ player.attrs or player.note }}</code></p>
+                <p class="font-semibold">{{ player.label }} <code class="ml-2 font-mono text-xs font-normal text-gray-500">{{ player.note or player.attrs }}</code></p>
                 <div class="relative aspect-video bg-black" data-vidkit="{{ player.src }}"{% if player.poster %} data-poster="{{ player.poster }}"{% endif %} {{ player.attrs | safe }}></div>
             </div>
             {% endfor %}
@@ -84,6 +92,9 @@ title: Vidkit | Anthony Toolkits
 <!-- a theme, or only its accent -->
 <div class="relative aspect-video bg-black" data-vidkit="/assets/video/name/name.m3u8" data-vidkit-theme="light"></div>
 <div class="relative aspect-video bg-black" data-vidkit="/assets/video/name.mp4" data-vidkit-accent="#fb7185"></div>
+
+<!-- a wavy progress line -->
+<div class="relative aspect-video bg-black" data-vidkit="/assets/video/name.mp4" data-vidkit-progress="wave"></div>
 {% endraw %}{% endset %}
 
 {% set pageScript %}{% raw %}
@@ -103,10 +114,10 @@ title: Vidkit | Anthony Toolkits
         // src/assets/css/components/vidkit.css
 
 document.querySelectorAll('[data-vidkit]').forEach((target) => {
-    const { vidkit, poster, vidkitTheme, vidkitAccent } = target.dataset;
+    const { vidkit, poster, vidkitTheme, vidkitAccent, vidkitProgress } = target.dataset;
 
     const _player = new _videoPlayer({ target, src: vidkit, poster });
-    new _vidkit({ player: _player, theme: vidkitTheme, accent: vidkitAccent });
+    new _vidkit({ player: _player, theme: vidkitTheme, accent: vidkitAccent, progress: vidkitProgress });
 });
 
 // a blob from a file input
@@ -154,6 +165,7 @@ new _vidkit({
     player,
     theme: 'light',
     accent: '#fb7185',
+    progress: 'wave',
     controls: ['play', 'progress', 'fullscreen'],
     speeds: [1, 1.5, 2],
 });

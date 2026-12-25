@@ -3,8 +3,9 @@ import { _rangeSlider } from "./_rangeSlider";
 import { _dropdown } from "./_dropdown";
 
 // our own video player: controls on a _videoPlayer's video (mp4, blob, m3u8, live), styles in vidkit.css
-// usage: new _vidkit({ player, theme, accent, controls, speeds, events }) in the player's afterInit
+// usage: new _vidkit({ player, theme, accent, progress, controls, speeds, events }) in the player's afterInit
 // controls: which ones and their order, theme: "dark" (default), "light" or your own, accent: any css color
+// progress: "wave" makes the played part wave while playing, a straight line by default
 // keys: space or k, arrows, m, f. player.destroy() removes the controls too
 // icons and labels: override with Object.assign(_vidkit.labels, {...})
 const _svg = (paths, name) => `<svg data-icon="${name}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
@@ -15,6 +16,9 @@ const _el = (tag, className, html = "") => {
     _node.innerHTML = html;
     return _node;
 };
+
+// 32px waves, long enough for a 4k screen, it slides by one wave in a loop
+const _wave = `<svg class="vidkit-wave" aria-hidden="true"><path d="M-32 1q8-6 16 0${"t16 0".repeat(256)}" fill="none" stroke="currentColor" vector-effect="non-scaling-stroke"/></svg>`;
 
 const _clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -52,7 +56,7 @@ export class _vidkit extends _emitter {
         live: "Live",
     };
 
-    constructor({ player, theme = null, accent = null, controls = ["play", "time", "progress", "volume", "speed", "fullscreen"], speeds = [0.5, 1, 1.25, 1.5, 2], events } = {}) {
+    constructor({ player, theme = null, accent = null, progress = null, controls = ["play", "time", "progress", "volume", "speed", "fullscreen"], speeds = [0.5, 1, 1.25, 1.5, 2], events } = {}) {
         super(events);
 
         this.player = player ?? null;
@@ -60,6 +64,7 @@ export class _vidkit extends _emitter {
         this.video = player?.el?.video ?? null;
         this.theme = theme;
         this.accent = accent;
+        this.line = progress;
         this.controls = controls;
         this.speeds = speeds;
 
@@ -101,6 +106,7 @@ export class _vidkit extends _emitter {
         this.target.setAttribute("aria-label", _vidkit.labels.player);
         if (this.theme) this.target.dataset.vidkitTheme = this.theme;
         if (this.accent) this.target.style.setProperty("--vidkit-accent", this.accent);
+        if (this.line) this.target.dataset.vidkitProgress = this.line;
 
         this.create();
         this.bind();
@@ -158,6 +164,7 @@ export class _vidkit extends _emitter {
     createProgress() {
         const _slider = this.slider("vidkit-progress", _vidkit.labels.progress, '<div class="vidkit-buffer"></div>');
         this.el.buffer = _slider.querySelector(".vidkit-buffer");
+        if (this.line === "wave") _slider.querySelector(".vidkit-fill").innerHTML = _wave;
 
         this.progress = new _rangeSlider({
             target: _slider,
@@ -456,6 +463,7 @@ export class _vidkit extends _emitter {
         ["tabindex", "role", "aria-label"].forEach((name) => this.target.removeAttribute(name));
         if (this.theme) delete this.target.dataset.vidkitTheme;
         if (this.accent) this.target.style.removeProperty("--vidkit-accent");
+        if (this.line) delete this.target.dataset.vidkitProgress;
 
         this.emit("destroy");
 
