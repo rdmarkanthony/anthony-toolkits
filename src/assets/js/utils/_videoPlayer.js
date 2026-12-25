@@ -59,7 +59,7 @@ export class _videoPlayer extends _emitter {
         this.el.video.setAttribute("playsinline", "");
         this.el.video.setAttribute("webkit-playsinline", "");
 
-        if (this.src.endsWith(".m3u8") && ("MediaSource" in window || "ManagedMediaSource" in window)) {
+        if (/\.m3u8($|[?#])/i.test(this.src) && ("MediaSource" in window || "ManagedMediaSource" in window)) {
             import("hls.js/light").then(({ default: Hls }) => {
                 if (!this.el) return; // destroyed while loading
 
@@ -68,12 +68,17 @@ export class _videoPlayer extends _emitter {
                     return;
                 }
 
-                this.hls = new Hls();
+                // attaching stops a play() pressed before this loaded
+                const _pressed = !this.el.video.paused;
+
+                // live streams report an endless duration, like native ones
+                this.hls = new Hls({ liveDurationInfinity: true });
                 this.hls.loadSource(this.src);
                 this.hls.attachMedia(this.el.video);
                 this.hls.on(Hls.Events.MANIFEST_PARSED, () => {
-                    if (this.autoplay) this.play();
+                    if (this.autoplay || _pressed) this.play();
                 });
+                this.hls.on(Hls.Events.ERROR, (event, data) => data.fatal && this.emit("error"));
             });
         } else {
             // standard, or m3u8 played natively (e.g. iOS Safari)
@@ -122,6 +127,7 @@ export class _videoPlayer extends _emitter {
 
             this.emit("ended");
         });
+        _on("error", () => this.emit("error"));
         _on("volumechange", () => {
             this.updateSound();
             if (!this.isSilent && !this.el.video.paused) _pauseAll(this);

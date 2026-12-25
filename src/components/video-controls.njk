@@ -1,0 +1,180 @@
+---
+title: Video controls | Anthony Toolkits
+---
+
+{% from "components/atoms/component-page.njk" import pageIntro, scriptUsage %}
+
+{% set themeCSS %}{% raw %}
+[data-video-theme="brand"] {
+    --video-bg: #4f46e5;
+    --video-accent: #fde047;
+    --video-radius: 0.5rem;
+    --video-icon: 1.375rem;
+}
+{% endraw %}{% endset %}
+{% styles %}<style>{{ themeCSS | safe }}</style>{% endstyles %}
+
+{{ pageIntro({ label: '_videoControls · _videoPlayer', title: 'Video controls', description: 'Our own player controls, the same in every browser, for MP4, blob and HLS (<code class="font-mono text-base">.m3u8</code>) videos. Space, arrows, M and F work once the player has focus.' }) }}
+
+{% set video = '/assets/video/sample.mp4' %}
+{% set videoHls = '/assets/video/sample/index.m3u8' %}
+{% set poster = '/assets/img/sample-image.webp' %}
+
+{% set groups = [
+    {
+        title: 'Basic',
+        players: [
+            { label: 'MP4, with a poster', note: '.mp4', src: video, poster: poster },
+            { label: 'HLS', note: '.m3u8', src: videoHls }
+        ]
+    },
+    {
+        title: 'Themes',
+        description: 'Light is included. A theme is a few colors and sizes in CSS, or change only the accent of one player.',
+        players: [
+            { label: 'Light', attrs: 'data-video-theme="light"', src: video, poster: poster },
+            { label: 'Your own', attrs: 'data-video-theme="brand"', src: video, poster: poster },
+            { label: 'Accent only', attrs: 'data-video-accent="#fb7185"', src: video, poster: poster }
+        ]
+    }
+] %}
+{% for group in groups %}
+<section class="px-4 py-16 {{ 'pt-0' if not loop.first }}">
+    <div class="mx-auto max-w-295">
+        <h2 class="mb-2 text-3xl font-bold tracking-tight">{{ group.title }}</h2>
+        {% if group.description %}<p class="max-w-2xl text-gray-600">{{ group.description }}</p>{% endif %}
+        <div class="mt-8 grid gap-10 md:grid-cols-2">
+            {% for player in group.players %}
+            <div class="flex flex-col gap-3">
+                <p class="font-semibold">{{ player.label }} <code class="ml-2 font-mono text-xs font-normal text-gray-500">{{ player.attrs or player.note }}</code></p>
+                <div class="relative aspect-video bg-black" data-video-controls="{{ player.src }}"{% if player.poster %} data-poster="{{ player.poster }}"{% endif %} {{ player.attrs | safe }}></div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endfor %}
+
+<section class="px-4 pb-16">
+    <div class="mx-auto max-w-295">
+        <h2 class="mb-2 text-3xl font-bold tracking-tight">Blob</h2>
+        <p class="mb-8 max-w-2xl text-gray-600">Pick a video from your device to preview it. It stays in the browser, nothing is uploaded.</p>
+        <label class="inline-flex cursor-pointer rounded-full bg-gray-950 px-6 py-3 font-medium text-white transition-colors focus-within:ring-2 focus-within:ring-gray-950 focus-within:ring-offset-2 hover:bg-gray-700">
+            Choose a video
+            <input class="js-video-file sr-only" type="file" accept="video/*" />
+        </label>
+        <div class="js-video-preview relative mt-8 aspect-video max-w-2xl bg-black" hidden></div>
+    </div>
+</section>
+
+<section class="px-4 pb-16">
+    <div class="mx-auto max-w-295">
+        <h2 class="mb-2 text-3xl font-bold tracking-tight">In a lightbox</h2>
+        <p class="mb-8 max-w-2xl text-gray-600">The player is made when the lightbox opens and destroyed when it closes.</p>
+        <a class="js-video-lightbox inline-flex rounded-full bg-gray-950 px-6 py-3 font-medium text-white transition-colors hover:bg-gray-700" href="#video-lightbox" data-src="{{ video }}">Play in a lightbox</a>
+        <div class="hidden">
+            <div id="video-lightbox" class="relative mx-auto aspect-video w-[min(100%,calc((100dvh-5rem)*16/9))] overflow-hidden rounded-2xl bg-black xl:w-[min(100%,calc((100dvh-6.5rem)*16/9))]"></div>
+        </div>
+    </div>
+</section>
+
+{% set markup %}{% raw %}
+<div class="relative aspect-video bg-black" data-video-controls="/assets/video/name.mp4" data-poster="/assets/img/name.webp"></div>
+
+<!-- a theme, or only its accent -->
+<div class="relative aspect-video bg-black" data-video-controls="/assets/video/name/name.m3u8" data-video-theme="light"></div>
+<div class="relative aspect-video bg-black" data-video-controls="/assets/video/name.mp4" data-video-accent="#fb7185"></div>
+{% endraw %}{% endset %}
+
+{% set pageScript %}{% raw %}
+// Requirements
+    // JS
+        // hls.js (optional, for .m3u8 videos)
+        // src/assets/js/utils/_event.js
+        // src/assets/js/utils/_emitter.js
+        // src/assets/js/utils/_media.js
+        // src/assets/js/utils/_videoPlayer.js
+        // src/assets/js/utils/_rangeSlider.js
+        // src/assets/js/utils/_dropdown.js
+        // src/assets/js/utils/_videoControls.js
+        // src/assets/js/utils/_lightbox.js (only for the lightbox sample)
+    // CSS
+        // src/assets/css/components/range-slider.css
+        // src/assets/css/components/video-controls.css
+
+document.querySelectorAll('[data-video-controls]').forEach((target) => {
+    const { videoControls, poster, videoTheme, videoAccent } = target.dataset;
+
+    const _player = new _videoPlayer({ target, src: videoControls, poster });
+    new _videoControls({ player: _player, theme: videoTheme, accent: videoAccent });
+});
+
+// a blob from a file input
+const _preview = document.querySelector('.js-video-preview');
+let _previewPlayer = null;
+let _previewUrl = null;
+
+document.querySelector('.js-video-file').addEventListener('change', (e) => {
+    const [_file] = e.target.files;
+    if (!_file) return;
+
+    _previewPlayer?.destroy();
+    URL.revokeObjectURL(_previewUrl);
+
+    _previewUrl = URL.createObjectURL(_file);
+    _preview.hidden = false;
+    _previewPlayer = new _videoPlayer({ target: _preview, src: _previewUrl });
+    new _videoControls({ player: _previewPlayer });
+});
+
+// a video in a lightbox
+document.querySelectorAll('.js-video-lightbox').forEach((trigger) => {
+    let _player = null;
+
+    trigger.addEventListener('click', (e) => {
+        e.preventDefault();
+
+        new _lightbox({
+            target: trigger.getAttribute('href'),
+            events: {
+                afterShow: (lightbox) => {
+                    _player = new _videoPlayer({ target: lightbox.content.original, src: trigger.dataset.src });
+                    new _videoControls({ player: _player });
+                    _player.play();
+                },
+                afterClose: () => _player?.destroy(),
+            },
+        });
+    });
+});
+{% endraw %}{% endset %}
+
+{% set controlsScript %}{% raw %}
+new _videoControls({
+    player,
+    theme: 'light',
+    accent: '#fb7185',
+    controls: ['play', 'progress', 'fullscreen'],
+    speeds: [1, 1.5, 2],
+});
+
+// other words or icons, before the players are made
+Object.assign(_videoControls.labels, { play: 'Putar', pause: 'Jeda' });
+Object.assign(_videoControls.icons, { play: '<path d="..." />' });
+{% endraw %}{% endset %}
+
+{{ scriptUsage({
+    markup: markup,
+    markupNote: 'The video fills its box, so give the box a size, e.g. <code class="font-mono text-sm">aspect-video</code>.',
+    css: '@import "./components/range-slider.css";\n@import "./components/video-controls.css";\n\n/* your own theme, for data-video-theme="brand" */' + themeCSS,
+    cssNote: 'A theme only needs the values it changes, there is also <code class="font-mono text-sm">--video-text</code>.',
+    code: pageScript,
+    note: 'The controls go on a <code class="font-mono text-sm">_videoPlayer</code>, so its events, state classes, <code class="font-mono text-sm">play()</code> and <code class="font-mono text-sm">pause()</code> work as usual. <code class="font-mono text-sm">player.destroy()</code> removes the controls too.',
+    more: [
+        { title: 'Control options', note: 'All optional. <code class="font-mono text-sm">controls</code> picks the buttons and their order. Live streams show a live badge instead of the time and progress.', code: controlsScript }
+    ]
+}) }}
+
+{% footerscript %}
+<script type="module">{{ pageScript | safe }}</script>
+{% endfooterscript %}
