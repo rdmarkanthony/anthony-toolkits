@@ -266,7 +266,8 @@
         position: absolute;
         right: 50%;
         bottom: calc(100% + 0.5rem);
-        padding: 0.875rem 1rem;
+        width: 2.25rem;
+        height: 7rem;
         translate: 50% 0.25rem;
         border-radius: min(var(--vidkit-radius), 1rem);
         background: var(--vidkit-bg);
@@ -280,7 +281,11 @@
             visibility 0.2s 0.15s;
     }
     .vidkit-panel .range-slider {
+        position: absolute;
+        top: calc(50% - var(--thumb-size) / 2);
+        left: calc(50% - 2.75rem);
         width: 5.5rem;
+        rotate: -90deg;
     }
     /* keeps the hover between the icon and the panel */
     .vidkit-panel::after {
