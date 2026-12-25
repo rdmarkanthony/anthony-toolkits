@@ -33,6 +33,18 @@ const _wavePath = (width, level, time) => {
     return `${_path}L${_end} 1`;
 };
 
+// play is one triangle cut in two, each half turns into a pause bar
+const _playIcon = '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>';
+const _pauseIcon = '<path d="M8 6v12M16 6v12" stroke-width="3.5"/>';
+const _playShape = [8, 5.5, 13.25, 8.75, 13.25, 15.25, 8, 18.5, 13.25, 8.75, 18.5, 12, 18.5, 12, 13.25, 15.25];
+const _pauseShape = [7.25, 5.5, 8.75, 5.5, 8.75, 18.5, 7.25, 18.5, 15.25, 5.5, 16.75, 5.5, 16.75, 18.5, 15.25, 18.5];
+
+// amount: 0 is play, 1 is pause
+const _morphPath = (amount) => {
+    const _points = _playShape.map((value, index) => (value + (_pauseShape[index] - value) * amount).toFixed(2));
+    return `M${_points.slice(0, 8).join(" ")}ZM${_points.slice(8).join(" ")}Z`;
+};
+
 const _clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 // 75 to 1:15, 3675 to 1:01:15
@@ -47,8 +59,8 @@ const _time = (seconds) => {
 
 export class _vidkit extends _emitter {
     static icons = {
-        play: '<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>',
-        pause: '<path d="M8 6v12M16 6v12" stroke-width="3.5"/>',
+        play: _playIcon,
+        pause: _pauseIcon,
         sound: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.25 4.25 0 0 1 0 6M18 6.5a7.75 7.75 0 0 1 0 11"/>',
         muted: '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>',
         expand: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
@@ -94,6 +106,7 @@ export class _vidkit extends _emitter {
         this.timer = null;
         this.frame = null;
         this.wave = { path: null, width: 0, level: 0, last: 0 };
+        this.morph = { path: null, amount: 0, to: 0, frame: null };
         this.abort = new AbortController();
 
         if (this.video) this.init();
@@ -146,7 +159,7 @@ export class _vidkit extends _emitter {
         this.el.bar = _el("div", "vidkit-bar");
 
         const _create = {
-            play: () => (this.el.play = this.button("vidkit-btn", ["play", "pause"], () => this.toggle())),
+            play: () => this.createPlay(),
             time: () => this.createTime(),
             progress: () => this.createProgress(),
             volume: () => this.createVolume(),
@@ -173,6 +186,19 @@ export class _vidkit extends _emitter {
         const _slider = _el("div", `range-slider ${className}`, `<div class="vidkit-track">${extra}</div><div class="range-fill vidkit-fill"></div><input class="range-input" type="range" min="0" max="1" step="any" value="0" />`);
         _slider.querySelector("input").setAttribute("aria-label", label);
         return _slider;
+    }
+
+    // your own play or pause icon swaps instead of morphing
+    createPlay() {
+        const { play, pause } = _vidkit.icons;
+        const _morphs = play === _playIcon && pause === _pauseIcon;
+
+        this.el.play = this.button("vidkit-btn", _morphs ? [] : ["play", "pause"], () => this.toggle());
+        if (_morphs) {
+            this.el.play.innerHTML = _svg(`<path d="${_morphPath(0)}" fill="currentColor"/>`, "morph");
+            this.morph.path = this.el.play.querySelector("path");
+        }
+        return this.el.play;
     }
 
     createTime() {
@@ -418,6 +444,25 @@ export class _vidkit extends _emitter {
         });
     }
 
+    // turns back from where it is when pressed midway
+    morphTo(to) {
+        const { path, amount } = this.morph;
+        if (!path || this.morph.to === to) return;
+        this.morph.to = to;
+
+        const _start = performance.now();
+        const _duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 250;
+        const _draw = () => {
+            const _progress = _duration ? Math.min((performance.now() - _start) / _duration, 1) : 1;
+            this.morph.amount = amount + (to - amount) * (1 - (1 - _progress) ** 3);
+            path.setAttribute("d", _morphPath(this.morph.amount));
+            if (_progress < 1) this.morph.frame = requestAnimationFrame(_draw);
+        };
+
+        cancelAnimationFrame(this.morph.frame);
+        _draw();
+    }
+
     updateTime() {
         const _label = _time(this.time);
         if (!this.isScrubbing) this.progress?.set(this.time);
@@ -483,10 +528,13 @@ export class _vidkit extends _emitter {
         const { labels } = _vidkit;
         const { paused, muted, volume, playbackRate } = this.video;
         const _silent = muted || volume === 0;
+        // dragging pauses for a moment, the button stays as it was
+        const _playing = !paused || (this.isScrubbing && this.resume);
         const _full = document.fullscreenElement === this.target;
 
         this.el.big.setAttribute("aria-label", labels.play);
-        this.el.play?.setAttribute("aria-label", paused ? labels.play : labels.pause);
+        this.el.play?.setAttribute("aria-label", _playing ? labels.pause : labels.play);
+        this.morphTo(Number(_playing));
         this.el.mute?.setAttribute("aria-label", _silent ? labels.unmute : labels.mute);
         this.el.fullscreen?.setAttribute("aria-label", _full ? labels.exitFullscreen : labels.fullscreen);
         this.volume?.set(_silent ? 0 : volume);
@@ -502,6 +550,7 @@ export class _vidkit extends _emitter {
 
         clearTimeout(this.timer);
         cancelAnimationFrame(this.frame);
+        cancelAnimationFrame(this.morph.frame);
         this.abort.abort();
         this.player.off("error", this.onError);
         this.player.off("destroy", this.onDestroy);
