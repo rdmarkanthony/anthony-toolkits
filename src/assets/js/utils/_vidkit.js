@@ -38,6 +38,8 @@ const _pauseIcon = '<path d="M8 6v12M16 6v12" stroke-width="3.5"/>';
 const _speaker = '<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/>';
 const _soundIcon = `${_speaker}<path d="M15.5 9a4.25 4.25 0 0 1 0 6M18 6.5a7.75 7.75 0 0 1 0 11"/>`;
 const _mutedIcon = `${_speaker}<path d="m16 9.5 5 5M21 9.5l-5 5"/>`;
+const _expandIcon = '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>';
+const _collapseIcon = '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>';
 
 // from and to have the same number of points, amount goes from 0 to 1
 const _mix = (from, to, amount) => from.map((value, index) => (value + (to[index] - value) * amount).toFixed(2));
@@ -61,6 +63,15 @@ const _morphs = {
             return [0, 8].map((start) => `M${_points.slice(start, start + 2).join(" ")}C${_points.slice(start + 2, start + 8).join(" ")}`).join("");
         },
     },
+    // the tip of each corner moves through its middle, the ends stay
+    screen: {
+        icons: { expand: _expandIcon, collapse: _collapseIcon },
+        html: "<path data-morph/>",
+        draw: (amount) => {
+            const [_near, _far] = _mix([4, 20], [9, 15], amount);
+            return `M4 9L${_near} ${_near}L9 4M15 4L${_far} ${_near}L20 9M20 15L${_far} ${_far}L15 20M9 20L${_near} ${_far}L4 15`;
+        },
+    },
 };
 
 const _clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -81,8 +92,8 @@ export class _vidkit extends _emitter {
         pause: _pauseIcon,
         sound: _soundIcon,
         muted: _mutedIcon,
-        expand: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
-        collapse: '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>',
+        expand: _expandIcon,
+        collapse: _collapseIcon,
     };
 
     static labels = {
@@ -127,6 +138,7 @@ export class _vidkit extends _emitter {
         this.morphs = {
             play: { paths: [], amount: 0, to: 0, frame: null },
             sound: { paths: [], amount: 0, to: 0, frame: null },
+            screen: { paths: [], amount: 0, to: 0, frame: null },
         };
         this.abort = new AbortController();
 
@@ -310,7 +322,7 @@ export class _vidkit extends _emitter {
         // iphone only has the video's own full screen
         if (!this.target.requestFullscreen && !this.video.webkitEnterFullscreen) return null;
 
-        this.el.fullscreen = this.button("vidkit-btn", ["expand", "collapse"], () => this.fullscreen());
+        this.el.fullscreen = this.morphButton("vidkit-btn", "screen", ["expand", "collapse"], () => this.fullscreen());
         return this.el.fullscreen;
     }
 
@@ -562,6 +574,7 @@ export class _vidkit extends _emitter {
         [this.el.big, this.el.play].forEach((button) => button?.setAttribute("aria-label", _playing ? labels.pause : labels.play));
         this.morphTo("play", Number(_playing));
         this.morphTo("sound", Number(_silent));
+        this.morphTo("screen", Number(_full));
         this.el.mute?.setAttribute("aria-label", _silent ? labels.unmute : labels.mute);
         this.el.fullscreen?.setAttribute("aria-label", _full ? labels.exitFullscreen : labels.fullscreen);
         this.volume?.set(_silent ? 0 : volume);
