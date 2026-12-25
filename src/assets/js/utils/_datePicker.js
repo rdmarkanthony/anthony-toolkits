@@ -6,8 +6,6 @@ import { _emitter } from "./_emitter";
 // css, in your main css file: @import "flatpickr/dist/flatpickr.min.css"; then date-picker.css
 const _importFlatpickr = () => Promise.all([import("flatpickr"), import("flatpickr/dist/plugins/rangePlugin.js")]);
 
-const _arrow = (path) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}" /></svg>`;
-
 export class _datePicker extends _emitter {
     constructor({ target, end, time = false, format, months = 1, class: className = "", events, ...options } = {}) {
         super(events);
@@ -45,8 +43,8 @@ export class _datePicker extends _emitter {
             enableTime: this.time,
             monthSelectorType: "static",
             disableMobile: true,
-            prevArrow: _arrow("m15 5-7 7 7 7"),
-            nextArrow: _arrow("m9 5 7 7-7 7"),
+            prevArrow: _datePicker.arrow("m15 5-7 7 7 7"),
+            nextArrow: _datePicker.arrow("m9 5 7 7-7 7"),
             ...this.options,
             showMonths: _months(),
             plugins: [...(this.end ? [rangePlugin({ input: this.end })] : []), ...(this.options.plugins ?? [])],
@@ -120,5 +118,9 @@ export class _datePicker extends _emitter {
         }
         this.picker?.destroy();
         this.picker = this.target = null;
+    }
+
+    static arrow(path) {
+        return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}" /></svg>`;
     }
 }

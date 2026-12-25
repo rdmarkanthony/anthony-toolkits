@@ -18,7 +18,7 @@ export class _typing extends _emitter {
         this.loop = props.loop ?? false;
         this.autoplay = props.autoplay ?? true;
         this.cursorEnabled = props.cursor ?? true;
-        this.label = props.label ?? _lineText(this.lines.at(-1));
+        this.label = props.label ?? _typing.lineText(this.lines.at(-1));
 
         this.el = {};
         this.index = 0;
@@ -32,16 +32,16 @@ export class _typing extends _emitter {
     init() {
         this.original = [...this.target.childNodes];
 
-        const _label = _span("typing-label");
+        const _label = _typing.span("typing-label");
         _label.textContent = this.label;
 
-        const _box = _span("typing");
+        const _box = _typing.span("typing");
         _box.setAttribute("aria-hidden", "true");
-        this.lines.forEach((line) => _box.append(_parts(line, "typing-ghost")));
+        this.lines.forEach((line) => _box.append(_typing.parts(line, "typing-ghost")));
 
-        this.el.text = _parts([], "typing-text");
-        if (this.cursorEnabled) this.el.cursor = _span("typing-cursor");
-        _box.append(_span("", [this.el.text, this.el.cursor].filter(Boolean)));
+        this.el.text = _typing.parts([], "typing-text");
+        if (this.cursorEnabled) this.el.cursor = _typing.span("typing-cursor");
+        _box.append(_typing.span("", [this.el.text, this.el.cursor].filter(Boolean)));
 
         this.target.replaceChildren(_label, _box);
         this.render(this.lines[0], this.autoplay ? 0 : Infinity);
@@ -52,7 +52,7 @@ export class _typing extends _emitter {
     render(line, count) {
         if (this.line !== line) {
             this.line = line;
-            this.el.text.replaceChildren(...line.map(({ className }) => _span(className)));
+            this.el.text.replaceChildren(...line.map(({ className }) => _typing.span(className)));
         }
         this.count = count;
 
@@ -71,7 +71,7 @@ export class _typing extends _emitter {
     async play() {
         this.stop();
 
-        if (_reduced()) {
+        if (_typing.reduced()) {
             this.index = this.lines.length - 1;
             this.render(this.lines[this.index], Infinity);
             this.emit("complete");
@@ -100,7 +100,7 @@ export class _typing extends _emitter {
         const _line = line ? [line].flat().map((part) => (typeof part === "string" ? { text: part } : part)) : this.lines[this.index];
         this.render(_line, 0);
         this.emit("type");
-        return this.animate(_lineText(_line).length, this.speed);
+        return this.animate(_typing.lineText(_line).length, this.speed);
     }
 
     erase() {
@@ -110,8 +110,8 @@ export class _typing extends _emitter {
     }
 
     animate(to, speed) {
-        const _from = Math.min(this.count, _lineText(this.line).length);
-        const _duration = _reduced() ? 0 : Math.abs(to - _from) * speed;
+        const _from = Math.min(this.count, _typing.lineText(this.line).length);
+        const _duration = _typing.reduced() ? 0 : Math.abs(to - _from) * speed;
         const _start = performance.now();
 
         return new Promise((resolve) => {
@@ -141,16 +141,23 @@ export class _typing extends _emitter {
         this.stop();
         this.target.replaceChildren(...this.original);
     }
+
+    static reduced() {
+        return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }
+
+    static lineText(line = []) {
+        return line.map(({ text }) => text).join("");
+    }
+
+    static span(className, children = []) {
+        const _el = document.createElement("span");
+        if (className) _el.className = className;
+        _el.append(...children);
+        return _el;
+    }
+
+    static parts(line, className) {
+        return _typing.span(className, line.map(({ text, className }) => _typing.span(className, [text])));
+    }
 }
-
-const _reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const _lineText = (line = []) => line.map(({ text }) => text).join("");
-
-const _span = (className, children = []) => {
-    const _el = document.createElement("span");
-    if (className) _el.className = className;
-    _el.append(...children);
-    return _el;
-};
-
-const _parts = (line, className) => _span(className, line.map(({ text, className }) => _span(className, [text])));

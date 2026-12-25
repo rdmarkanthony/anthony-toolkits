@@ -4,9 +4,9 @@ import { _emitter } from "./_emitter";
 // the look is your markup, it shows until window load and every promise in wait (e.g. _load.image(src)) are done
 // target gets --progress, 0 to 1, eased and no faster than min ms, so a fast page doesn't flash it
 // leave: (target) => an animation, a fade by default, then target is hidden. events: progress, leave, done
-const _root = document.documentElement;
-
 export class _preloader extends _emitter {
+    static root = document.documentElement;
+
     constructor(props = {}) {
         super(props.events);
 
@@ -30,8 +30,8 @@ export class _preloader extends _emitter {
         _tasks.forEach((task) => Promise.resolve(task).catch(() => {}).then(() => this.loaded++));
         this.total = _tasks.length;
 
-        this._overflow = _root.style.overflow;
-        _root.style.overflow = "hidden";
+        this._overflow = _preloader.root.style.overflow;
+        _preloader.root.style.overflow = "hidden";
 
         this._start = performance.now();
         this._tick = (now) => this.update(now);
@@ -55,7 +55,7 @@ export class _preloader extends _emitter {
     }
 
     async finish() {
-        _root.style.overflow = this._overflow;
+        _preloader.root.style.overflow = this._overflow;
         this.emit("leave");
 
         if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -70,7 +70,7 @@ export class _preloader extends _emitter {
 
     destroy() {
         cancelAnimationFrame(this._frame);
-        _root.style.overflow = this._overflow;
+        _preloader.root.style.overflow = this._overflow;
         this.target.style.removeProperty("--progress");
     }
 }

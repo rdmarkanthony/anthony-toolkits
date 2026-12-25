@@ -1,11 +1,6 @@
 import { _event } from "./_event";
 import { _emitter } from "./_emitter";
 
-const _reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-let _timeline = null;
-const _pageTimeline = () => (_timeline ??= new ScrollTimeline({ source: document.documentElement }));
-
 export const _parallax = {
     clamp(value) {
         return Math.min(Math.max(value, 0), 1);
@@ -36,12 +31,17 @@ export const _parallax = {
     scrollTimeline() {
         return "ScrollTimeline" in window && CSS.supports("animation-timeline: view()");
     },
+    reducedMotion() {
+        return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    },
 };
 
 // usage: new _parallaxScroller({ target, events: { init, resize, update } })
 // offset.current: 0 as the target enters, 1 as it leaves
 // animate() for css values, update for the rest
 export class _parallaxScroller extends _emitter {
+    static timeline = null;
+
     constructor(props) {
         super(props.events);
 
@@ -141,7 +141,7 @@ export class _parallaxScroller extends _emitter {
                 const _cancel = () => _old?.cancel();
 
                 item.key = _key;
-                item.animation = item.target.animate(_keyframes, { timeline: _pageTimeline(), fill: "both" });
+                item.animation = item.target.animate(_keyframes, { timeline: _parallaxScroller.pageTimeline(), fill: "both" });
                 item.animation.rangeStart = `${item.min}px`;
                 item.animation.rangeEnd = `${item.max}px`;
                 item.animation.ready.then(_cancel, _cancel);
@@ -162,6 +162,10 @@ export class _parallaxScroller extends _emitter {
         this.unsubscribe = [];
         this.listeners = {};
     }
+
+    static pageTimeline() {
+        return (_parallaxScroller.timeline ??= new ScrollTimeline({ source: document.documentElement }));
+    }
 }
 
 // usage: new _parallaxOffset({ target, trigger }), sets --offset and --near, trigger defaults to the parent
@@ -175,7 +179,7 @@ export class _parallaxOffset {
         this.offset = null;
         this.scroller = null;
 
-        if (this.target && !this.target.dataset.parallaxInit && !_reducedMotion()) this.init();
+        if (this.target && !this.target.dataset.parallaxInit && !_parallax.reducedMotion()) this.init();
     }
 
     init() {
@@ -245,7 +249,7 @@ export class _parallaxBackground extends _parallaxRange {
         this.setRange(_range, props.range ?? 500);
 
         if (this.easing) this.follow(this.target.parentElement, true);
-        else if (!_reducedMotion()) {
+        else if (!_parallax.reducedMotion()) {
             this.scroller = new _parallaxScroller({
                 target: this.target.parentElement,
                 events: {

@@ -6,12 +6,10 @@ import { _emitter } from "./_emitter";
 import { _event } from "./_event";
 import { _tween } from "./_tween";
 
-// power1.out, for the page fade
-const _fadeEase = "cubic-bezier(0.25, 0.46, 0.45, 0.94)";
-
-const _area = ({ top = 0, left = 0, right = 100, bottom = 100 }) => ({ top, left, right, bottom });
-
 export class _comicSlider extends _emitter {
+    // power1.out, for the page fade
+    static fadeEase = "cubic-bezier(0.25, 0.46, 0.45, 0.94)";
+
     constructor(props) {
         super(props.events);
 
@@ -100,7 +98,7 @@ export class _comicSlider extends _emitter {
 
     frame(index) {
         const _frame = this.frames[index] ?? {};
-        return { page: _frame.page ?? 0, ..._area(this.isMobile() && _frame.mobile ? _frame.mobile : _frame) };
+        return { page: _frame.page ?? 0, ..._comicSlider.area(this.isMobile() && _frame.mobile ? _frame.mobile : _frame) };
     }
 
     show(index, { duration } = {}) {
@@ -134,7 +132,7 @@ export class _comicSlider extends _emitter {
             [_new.box, _old?.box].forEach((box) => box?.getAnimations().forEach((animation) => animation.cancel()));
 
             Object.assign(_new.box.style, { zIndex: 1, opacity: 1, visibility: "visible" });
-            _new.box.animate({ opacity: [0, 1] }, { duration: _fade, easing: _fadeEase });
+            _new.box.animate({ opacity: [0, 1] }, { duration: _fade, easing: _comicSlider.fadeEase });
 
             if (_old) {
                 Object.assign(_old.box.style, { zIndex: 0, opacity: 0, visibility: "hidden" });
@@ -212,5 +210,9 @@ export class _comicSlider extends _emitter {
 
         this.pages = [];
         this.target = null;
+    }
+
+    static area({ top = 0, left = 0, right = 100, bottom = 100 }) {
+        return { top, left, right, bottom };
     }
 }

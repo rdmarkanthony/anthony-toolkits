@@ -6,9 +6,9 @@ import { _event } from "./_event";
 // body gets --header-height and --header-offset (the part of the screen it covers now), elements above it are fine
 // menu (default target .js-header-menu) gets data-open, .js-header-menu-toggle buttons open/close it, .js-header-menu-close and its links close it
 // while open: the rest of the page is inert, the page is locked, Esc closes
-const _skip = ["SCRIPT", "STYLE", "TEMPLATE", "LINK"];
-
 export class _header extends _emitter {
+    static skip = ["SCRIPT", "STYLE", "TEMPLATE", "LINK"];
+
     constructor(props = {}) {
         super(props.events);
 
@@ -194,7 +194,7 @@ export class _header extends _emitter {
             [...parent.children].forEach((child) => {
                 if (_keep.includes(child)) return;
                 if (_keep.some((item) => child.contains(item))) return _walk(child);
-                if (child.inert || _skip.includes(child.tagName)) return;
+                if (child.inert || _header.skip.includes(child.tagName)) return;
 
                 child.inert = true;
                 this.inerts.push(child);

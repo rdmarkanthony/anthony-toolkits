@@ -5,10 +5,11 @@ import { _filter } from "./_filter";
 // the native select keeps the value, read it like any field
 // classes: override with Object.assign(_selectBox.classes, {...})
 // placeholder: <option value="" disabled selected hidden>Choose</option>
-const _instances = new WeakMap();
-let _count = 0;
-
 export class _selectBox extends _emitter {
+    static instances = new WeakMap();
+
+    static count = 0;
+
     static classes = {
         box: "w-full",
         button: "flex w-full cursor-pointer items-center justify-between gap-3 rounded-md border border-gray-300 bg-white px-4 py-3 text-left transition-colors duration-200 hover:border-gray-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-950 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-red-600 data-placeholder:text-gray-400",
@@ -24,7 +25,7 @@ export class _selectBox extends _emitter {
 
     static get(target) {
         const _target = typeof target === "string" ? document.querySelector(target) : target;
-        return _target ? _instances.get(_target) : undefined;
+        return _target ? _selectBox.instances.get(_target) : undefined;
     }
 
     constructor(props) {
@@ -33,7 +34,7 @@ export class _selectBox extends _emitter {
         this.target = typeof props.target === "string" ? document.querySelector(props.target) : props.target;
         if (!this.target) return;
 
-        if (_instances.has(this.target)) return _instances.get(this.target);
+        if (_selectBox.instances.has(this.target)) return _selectBox.instances.get(this.target);
 
         if (this.target.multiple) {
             console.warn("_selectBox: multiple selects aren't supported, use a plugin like Tom Select", this.target);
@@ -46,14 +47,14 @@ export class _selectBox extends _emitter {
         this.classes = { ..._selectBox.classes, ...props.classes };
         this.native = (props.nativeOnTouch ?? false) && window.matchMedia("(pointer: coarse)").matches;
 
-        this.id = `select-box-${++_count}`;
+        this.id = `select-box-${++_selectBox.count}`;
         this.el = { box: null, button: null, label: null, dropdown: null, search: null, list: null, empty: null };
         this.items = [];
         this.activeIndex = -1;
         this.active = false;
         this.typed = "";
 
-        _instances.set(this.target, this);
+        _selectBox.instances.set(this.target, this);
         this.init();
     }
 
@@ -472,7 +473,7 @@ export class _selectBox extends _emitter {
         this.el.box.remove();
         this.el.box = null;
 
-        _instances.delete(this.target);
+        _selectBox.instances.delete(this.target);
     }
 
     style() {

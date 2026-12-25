@@ -2,19 +2,6 @@ import { _event } from "./_event";
 import { _emitter } from "./_emitter";
 import { _players, _pauseAll, _cover, _watchView, _pauseOutView } from "./_media";
 
-const _youtubeAPI = () => {
-    if (typeof window.onYouTubeIframeAPIReady !== "undefined") return;
-
-    const _tag = document.createElement("script");
-    _tag.src = "https://www.youtube.com/iframe_api";
-
-    document.head.appendChild(_tag);
-
-    window.onYouTubeIframeAPIReady = () => {
-        _players.forEach((item) => item.generate?.());
-    };
-};
-
 export class _youtubePlayer extends _emitter {
     constructor(props) {
         super(props.events);
@@ -49,7 +36,7 @@ export class _youtubePlayer extends _emitter {
         this.emit("beforeInit");
 
         _players.push(this);
-        _youtubeAPI();
+        _youtubePlayer.youtubeAPI();
 
         if (!this.target.contains(this.el.player)) {
             this.target.appendChild(this.el.player);
@@ -198,5 +185,18 @@ export class _youtubePlayer extends _emitter {
 
     static pauseAll(currentPlayer) {
         _pauseAll(currentPlayer);
+    }
+
+    static youtubeAPI() {
+        if (typeof window.onYouTubeIframeAPIReady !== "undefined") return;
+
+        const _tag = document.createElement("script");
+        _tag.src = "https://www.youtube.com/iframe_api";
+
+        document.head.appendChild(_tag);
+
+        window.onYouTubeIframeAPIReady = () => {
+            _players.forEach((item) => item.generate?.());
+        };
     }
 }

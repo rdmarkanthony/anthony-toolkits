@@ -3,53 +3,17 @@ import { _emitter } from "./_emitter";
 // usage: new _googleMap({ target, apiKey, markers: [{ id, lat, lng, title, popup }], styles, selectZoom, render, events })
 // styles: a JSON theme, ignored with options.mapId; looks in `classes`
 // the api loads once per page, when the first map nears the screen
-let _api = null;
-let _Overlay = null;
-const _instances = new Set();
-
-window.gm_authFailure = () => _instances.forEach((instance) => instance.emit("error"));
-
-const _loadAPI = (key) =>
-    (_api ??= new Promise((resolve, reject) => {
-        if (window.google?.maps?.importLibrary) return resolve();
-
-        window.__googleMapReady = resolve;
-        const _script = document.createElement("script");
-        _script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&loading=async&callback=__googleMapReady`;
-        _script.async = true;
-        _script.onerror = reject;
-        document.head.append(_script);
-    }));
-
-const _overlay = (OverlayView) =>
-    (_Overlay ??= class extends OverlayView {
-        constructor({ position, el, pane, anchor, lift }) {
-            super();
-            Object.assign(this, { position, el, pane, anchor, lift });
-            this.el.style.position = "absolute";
-        }
-
-        onAdd() {
-            OverlayView.preventMapHitsAndGesturesFrom(this.el);
-            this.getPanes()[this.pane].append(this.el);
-        }
-
-        draw() {
-            const _point = this.getProjection()?.fromLatLngToDivPixel(this.position);
-            if (!_point) return;
-
-            const _y = _point.y - (this.lift?.() ?? 0);
-            this.el.style.transform = `translate(calc(${_point.x}px - 50%), calc(${_y}px - ${this.anchor === "center" ? 50 : 100}%))`;
-        }
-
-        onRemove() {
-            this.el.remove();
-        }
-    });
-
-const _wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 export class _googleMap extends _emitter {
+    static api = null;
+
+    static overlayClass = null;
+
+    static instances = new Set();
+
+    static {
+        window.gm_authFailure = () => _googleMap.instances.forEach((instance) => instance.emit("error"));
+    }
+
     static classes = {
         marker: "block origin-bottom cursor-pointer text-red-600 transition-[scale] duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-950 aria-pressed:scale-125",
         popup: "w-64 rounded-xl bg-white p-4 pr-10 text-sm text-gray-950 shadow-lg",
@@ -87,7 +51,7 @@ export class _googleMap extends _emitter {
         if (!this.target) return;
         if (!this.apiKey) return console.warn("_googleMap: no apiKey", this.target);
 
-        _instances.add(this);
+        _googleMap.instances.add(this);
         this.init();
     }
 
@@ -107,7 +71,7 @@ export class _googleMap extends _emitter {
 
     async load() {
         try {
-            await _loadAPI(this.apiKey);
+            await _googleMap.loadAPI(this.apiKey);
         } catch {
             return this.emit("error");
         }
@@ -143,7 +107,7 @@ export class _googleMap extends _emitter {
         this.deselect();
         this.markers.forEach((marker) => marker.overlay.setMap(null));
 
-        const Overlay = _overlay(this.lib.OverlayView);
+        const Overlay = _googleMap.overlay(this.lib.OverlayView);
         this.markers = list.map((data) => {
             const el = document.createElement("button");
             el.type = "button";
@@ -179,7 +143,7 @@ export class _googleMap extends _emitter {
         if (position) this.map.panTo(position);
 
         while (this.map.getZoom() !== zoom) {
-            await _wait(100);
+            await _googleMap.wait(100);
             if (this.run !== _run || !this.map) return false;
             this.map.setZoom(this.map.getZoom() + Math.sign(zoom - this.map.getZoom()));
         }
@@ -208,7 +172,7 @@ export class _googleMap extends _emitter {
         const _homeZoom = this.home?.zoom ?? this.zoom;
         if (_switching && this.map.getZoom() > _homeZoom) {
             if (!(await this.zoomTo(_homeZoom))) return;
-            await _wait(300);
+            await _googleMap.wait(300);
         }
         this.focus();
     }
@@ -261,7 +225,7 @@ export class _googleMap extends _emitter {
         el.append(_close);
 
         const _lift = () => (this.anchor === "center" ? marker.el.offsetHeight / 2 : marker.el.offsetHeight) + 12;
-        this.popup = new (_overlay(this.lib.OverlayView))({ position: marker.data, el, pane: "floatPane", lift: _lift });
+        this.popup = new (_googleMap.overlay(this.lib.OverlayView))({ position: marker.data, el, pane: "floatPane", lift: _lift });
         this.popup.setMap(this.map);
     }
 
@@ -271,7 +235,7 @@ export class _googleMap extends _emitter {
     }
 
     destroy() {
-        _instances.delete(this);
+        _googleMap.instances.delete(this);
         this.abort.abort();
         this.observer?.disconnect();
         this.run = null;
@@ -281,5 +245,49 @@ export class _googleMap extends _emitter {
         this.target?.replaceChildren();
         this.map = null;
         this.markers = [];
+    }
+
+    static loadAPI(key) {
+        return (_googleMap.api ??= new Promise((resolve, reject) => {
+            if (window.google?.maps?.importLibrary) return resolve();
+
+            window.__googleMapReady = resolve;
+            const _script = document.createElement("script");
+            _script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&loading=async&callback=__googleMapReady`;
+            _script.async = true;
+            _script.onerror = reject;
+            document.head.append(_script);
+        }));
+    }
+
+    static overlay(OverlayView) {
+        return (_googleMap.overlayClass ??= class extends OverlayView {
+            constructor({ position, el, pane, anchor, lift }) {
+                super();
+                Object.assign(this, { position, el, pane, anchor, lift });
+                this.el.style.position = "absolute";
+            }
+
+            onAdd() {
+                OverlayView.preventMapHitsAndGesturesFrom(this.el);
+                this.getPanes()[this.pane].append(this.el);
+            }
+
+            draw() {
+                const _point = this.getProjection()?.fromLatLngToDivPixel(this.position);
+                if (!_point) return;
+
+                const _y = _point.y - (this.lift?.() ?? 0);
+                this.el.style.transform = `translate(calc(${_point.x}px - 50%), calc(${_y}px - ${this.anchor === "center" ? 50 : 100}%))`;
+            }
+
+            onRemove() {
+                this.el.remove();
+            }
+        });
+    }
+
+    static wait(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
     }
 }

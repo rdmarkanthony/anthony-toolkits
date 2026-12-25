@@ -8,14 +8,13 @@
 import { gsap } from "gsap";
 import { _emitter } from "./_emitter";
 
-const _reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const _fontsReady = () => Promise.race([document.fonts?.ready, new Promise((resolve) => setTimeout(resolve, 1500))]);
-const _delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const _root = document.documentElement;
-const _expoIn = "cubic-bezier(0.95, 0.05, 0.795, 0.035)";
-const _expoInOut = "cubic-bezier(0.87, 0, 0.13, 1)";
-
 export class _logoIntro extends _emitter {
+    static root = document.documentElement;
+
+    static expoIn = "cubic-bezier(0.95, 0.05, 0.795, 0.035)";
+
+    static expoInOut = "cubic-bezier(0.87, 0, 0.13, 1)";
+
     static scenes = {
         // falls from above onto the first word, or next to the line or logo; with the loader it hops there from the middle
         drop(tl, intro) {
@@ -126,11 +125,11 @@ export class _logoIntro extends _emitter {
         this.lock();
         this.loaded = this.load();
         this.loaded.then(() => this.leave());
-        if (_reduce()) return this.played();
+        if (_logoIntro.reduce()) return this.played();
 
         this.createLoader();
         this.split();
-        await _fontsReady();
+        await _logoIntro.fontsReady();
         this.measure();
         this.createTimeline();
         this.emit("init");
@@ -141,17 +140,17 @@ export class _logoIntro extends _emitter {
         const _page = document.readyState === "complete" ? null : new Promise((resolve) => window.addEventListener("load", resolve, { once: true }));
         const _tasks = [_page, ...this.wait].map((task) => Promise.resolve(task).catch(() => {}));
 
-        return Promise.race([Promise.all(_tasks), _delay(this.timeout)]);
+        return Promise.race([Promise.all(_tasks), _logoIntro.delay(this.timeout)]);
     }
 
     lock() {
-        this.overflow = _root.style.overflow;
-        _root.style.overflow = "hidden";
+        this.overflow = _logoIntro.root.style.overflow;
+        _logoIntro.root.style.overflow = "hidden";
     }
 
     unlock() {
         if (this.overflow === null) return;
-        _root.style.overflow = this.overflow;
+        _logoIntro.root.style.overflow = this.overflow;
         this.overflow = null;
     }
 
@@ -258,7 +257,7 @@ export class _logoIntro extends _emitter {
         await this.stopLoader();
         this.timeline.play();
         await this.whenPlayed;
-        await _delay(this.hold / this.speed);
+        await _logoIntro.delay(this.hold / this.speed);
         await this.close();
     }
 
@@ -269,14 +268,14 @@ export class _logoIntro extends _emitter {
         this.scene = "close";
         this.emit("scene");
         if (logo) {
-            this.closer.push(logo.animate({ opacity: [1, 0], transform: ["none", "scale(0.5)"] }, { duration: 600 / this.speed, easing: _expoIn, fill: "forwards" }));
-            await _delay(400 / this.speed);
+            this.closer.push(logo.animate({ opacity: [1, 0], transform: ["none", "scale(0.5)"] }, { duration: 600 / this.speed, easing: _logoIntro.expoIn, fill: "forwards" }));
+            await _logoIntro.delay(400 / this.speed);
         }
         if (!this.target) return;
 
         this.unlock();
         this.emit("leave");
-        const _slide = this.target.animate({ transform: ["none", "translateY(-100%)"] }, { duration: 900 / this.speed, easing: _expoInOut, fill: "forwards" });
+        const _slide = this.target.animate({ transform: ["none", "translateY(-100%)"] }, { duration: 900 / this.speed, easing: _logoIntro.expoInOut, fill: "forwards" });
         this.closer.push(_slide);
         await _slide.finished.catch(() => {});
         this.end();
@@ -354,5 +353,17 @@ export class _logoIntro extends _emitter {
         this.closer = [];
         this.target = null;
         this.el = null;
+    }
+
+    static reduce() {
+        return matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }
+
+    static fontsReady() {
+        return Promise.race([document.fonts?.ready, new Promise((resolve) => setTimeout(resolve, 1500))]);
+    }
+
+    static delay(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
     }
 }

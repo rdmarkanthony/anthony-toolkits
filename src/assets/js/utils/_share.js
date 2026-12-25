@@ -5,20 +5,20 @@ import { _emitter } from "./_emitter";
 // url, title, text: props, else target data-share-url/-title/-text, else the page (canonical, document.title, meta description)
 // links get their href (new tab, or a small window with popup: true), copy gets data-copied for 2s
 // native opens the phone share sheet; where it can't, a native button with popovertarget opens that popover, one without is hidden
-const _encode = encodeURIComponent;
-
 export class _share extends _emitter {
+    static encode = encodeURIComponent;
+
     // add your own: _share.networks.pinterest = ({ url, title }) => `...`
     static networks = {
-        x: ({ url, title }) => `https://x.com/intent/post?url=${_encode(url)}&text=${_encode(title)}`,
-        facebook: ({ url }) => `https://www.facebook.com/sharer/sharer.php?u=${_encode(url)}`,
-        linkedin: ({ url }) => `https://www.linkedin.com/sharing/share-offsite/?url=${_encode(url)}`,
-        whatsapp: ({ url, title }) => `https://wa.me/?text=${_encode(`${title} ${url}`)}`,
-        telegram: ({ url, title }) => `https://t.me/share/url?url=${_encode(url)}&text=${_encode(title)}`,
-        threads: ({ url, title }) => `https://www.threads.net/intent/post?text=${_encode(`${title} ${url}`)}`,
-        reddit: ({ url, title }) => `https://www.reddit.com/submit?url=${_encode(url)}&title=${_encode(title)}`,
-        line: ({ url }) => `https://social-plugins.line.me/lineit/share?url=${_encode(url)}`,
-        email: ({ url, title, text }) => `mailto:?subject=${_encode(title)}&body=${_encode([text, url].filter(Boolean).join("\n\n"))}`,
+        x: ({ url, title }) => `https://x.com/intent/post?url=${_share.encode(url)}&text=${_share.encode(title)}`,
+        facebook: ({ url }) => `https://www.facebook.com/sharer/sharer.php?u=${_share.encode(url)}`,
+        linkedin: ({ url }) => `https://www.linkedin.com/sharing/share-offsite/?url=${_share.encode(url)}`,
+        whatsapp: ({ url, title }) => `https://wa.me/?text=${_share.encode(`${title} ${url}`)}`,
+        telegram: ({ url, title }) => `https://t.me/share/url?url=${_share.encode(url)}&text=${_share.encode(title)}`,
+        threads: ({ url, title }) => `https://www.threads.net/intent/post?text=${_share.encode(`${title} ${url}`)}`,
+        reddit: ({ url, title }) => `https://www.reddit.com/submit?url=${_share.encode(url)}&title=${_share.encode(title)}`,
+        line: ({ url }) => `https://social-plugins.line.me/lineit/share?url=${_share.encode(url)}`,
+        email: ({ url, title, text }) => `mailto:?subject=${_share.encode(title)}&body=${_share.encode([text, url].filter(Boolean).join("\n\n"))}`,
     };
 
     constructor(props = {}) {

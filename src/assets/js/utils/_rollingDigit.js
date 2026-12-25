@@ -4,10 +4,10 @@ import { _event } from "./_event";
 // one digit that rolls to the next value
 // usage: new _rollingDigit({ target, numeric, maxNumber, startNumber, duration, events }), then roll({ from, to, duration })
 // roll() returns a promise for when it lands; events: change (digit.currentNumber, once it lands)
-// power1.inOut
-const _ease = "cubic-bezier(0.455, 0.03, 0.515, 0.955)";
-
 export class _rollingDigit extends _emitter {
+    // power1.inOut
+    static ease = "cubic-bezier(0.455, 0.03, 0.515, 0.955)";
+
     constructor(props) {
         super(props.events);
 
@@ -99,7 +99,7 @@ export class _rollingDigit extends _emitter {
 
             this.widthAnimation?.cancel();
             this.target.style.width = _width(_to);
-            this.widthAnimation = this.target.animate({ width: [_width(_from), _width(_to)] }, { duration: _duration * 0.5, delay: _duration * 0.5, easing: _ease, fill: "backwards" });
+            this.widthAnimation = this.target.animate({ width: [_width(_from), _width(_to)] }, { duration: _duration * 0.5, delay: _duration * 0.5, easing: _rollingDigit.ease, fill: "backwards" });
         }
 
         return _landed;
@@ -130,7 +130,7 @@ export class _rollingDigit extends _emitter {
     tween(from, to, duration) {
         this.animation?.cancel();
         this.el.main.style.transform = `translate3d(0, -${to}px, 0)`;
-        this.animation = this.el.main.animate({ transform: [`translate3d(0, -${from}px, 0)`, `translate3d(0, -${to}px, 0)`] }, { duration, easing: _ease });
+        this.animation = this.el.main.animate({ transform: [`translate3d(0, -${from}px, 0)`, `translate3d(0, -${to}px, 0)`] }, { duration, easing: _rollingDigit.ease });
         return this.animation;
     }
 

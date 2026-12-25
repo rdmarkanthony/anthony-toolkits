@@ -6,31 +6,9 @@ import { _event } from "./_event";
 // the open item and panel get data-open, other panels data-side="before" | "after" of it, .js-dropdown-close in a panel closes it
 // by mouse, the opening panel starts with data-from="left" | "right", the side the mouse came from, the closing one leaves with the other
 // target and an outside panel's parent get data-open, data-switch when moving between items, and the open panel's --dropdown-width, -height, -x, -y
-let _count = 0;
-
-// offsets ignore transforms, so a panel mid animation still measures right
-const _offset = (element, host) => {
-    let _x = 0;
-    let _y = 0;
-    let _element = element;
-    for (; _element && _element !== host; _element = _element.offsetParent) {
-        _x += _element.offsetLeft;
-        _y += _element.offsetTop;
-    }
-    if (_element) return [_x, _y];
-
-    const _rect = element.getBoundingClientRect();
-    const _hostRect = host.getBoundingClientRect();
-    return [_rect.left - _hostRect.left, _rect.top - _hostRect.top];
-};
-
-// a visibility transition keeps it hidden on the first frame, so it tries again
-const _focus = (element) => {
-    element?.focus();
-    if (element && document.activeElement !== element) requestAnimationFrame(() => requestAnimationFrame(() => element.focus()));
-};
-
 export class _dropdown extends _emitter {
+    static count = 0;
+
     constructor(props = {}) {
         super(props.events);
 
@@ -58,7 +36,7 @@ export class _dropdown extends _emitter {
             const _toggle = item.querySelector(".js-dropdown-toggle");
             const _panel = item.querySelector(".js-dropdown-panel") ?? document.getElementById(_toggle.getAttribute("aria-controls"));
 
-            _panel.id ||= `dropdown-${++_count}`;
+            _panel.id ||= `dropdown-${++_dropdown.count}`;
             _panel.inert = true;
             _toggle.setAttribute("aria-controls", _panel.id);
             _toggle.setAttribute("aria-expanded", "false");
@@ -106,7 +84,7 @@ export class _dropdown extends _emitter {
 
             e.preventDefault();
             this.open(_index);
-            _focus(this.items[_index].panel.querySelector("a[href], button, input, select, textarea, [tabindex]"));
+            _dropdown.focus(this.items[_index].panel.querySelector("a[href], button, input, select, textarea, [tabindex]"));
         });
 
         _on("focusin", (e) => this.active > -1 && this.indexOf(e.target) !== this.active && this.close());
@@ -174,7 +152,7 @@ export class _dropdown extends _emitter {
             host.removeAttribute("data-open");
             host.removeAttribute("data-switch");
         });
-        if (_hadFocus) _focus(toggle);
+        if (_hadFocus) _dropdown.focus(toggle);
 
         this.emit("close");
         this.emit("change");
@@ -209,7 +187,7 @@ export class _dropdown extends _emitter {
         if (!_panel) return;
 
         this.hosts.forEach((host) => {
-            const [_x, _y] = _offset(_panel, host);
+            const [_x, _y] = _dropdown.offset(_panel, host);
             host.style.setProperty("--dropdown-width", `${_panel.offsetWidth}px`);
             host.style.setProperty("--dropdown-height", `${_panel.offsetHeight}px`);
             host.style.setProperty("--dropdown-x", `${_x}px`);
@@ -222,5 +200,27 @@ export class _dropdown extends _emitter {
         this.abort.abort();
         _event.offResize(this._onSize);
         this.items.forEach(({ panel }) => (panel.inert = false));
+    }
+
+    // offsets ignore transforms, so a panel mid animation still measures right
+    static offset(element, host) {
+        let _x = 0;
+        let _y = 0;
+        let _element = element;
+        for (; _element && _element !== host; _element = _element.offsetParent) {
+            _x += _element.offsetLeft;
+            _y += _element.offsetTop;
+        }
+        if (_element) return [_x, _y];
+
+        const _rect = element.getBoundingClientRect();
+        const _hostRect = host.getBoundingClientRect();
+        return [_rect.left - _hostRect.left, _rect.top - _hostRect.top];
+    }
+
+    // a visibility transition keeps it hidden on the first frame, so it tries again
+    static focus(element) {
+        element?.focus();
+        if (element && document.activeElement !== element) requestAnimationFrame(() => requestAnimationFrame(() => element.focus()));
     }
 }

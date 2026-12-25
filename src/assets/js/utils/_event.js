@@ -1,43 +1,28 @@
-const _resizeState = { listening: false, callbacks: new Set(), timer: null, width: 0, height: 0 };
-const _scrollState = { listening: false, callbacks: new Set(), ticking: false, event: null };
-const _observeState = { observer: null, callbacks: new Map(), initial: new WeakSet() };
-
-const _run = (callbacks, ...args) => callbacks.forEach((callback) => callback(...args));
-
-// phone address bar: same width, small height change
-const _isToolbarResize = () => {
-    const _width = window.innerWidth;
-    const _height = window.innerHeight;
-
-    if (window.matchMedia("(pointer: coarse)").matches && _width === _resizeState.width && Math.abs(_height - _resizeState.height) < _height * 0.25) return true;
-
-    _resizeState.width = _width;
-    _resizeState.height = _height;
-
-    return false;
-};
-
 export const _event = {
+    resizeState: { listening: false, callbacks: new Set(), timer: null, width: 0, height: 0 },
+    scrollState: { listening: false, callbacks: new Set(), ticking: false, event: null },
+    observeState: { observer: null, callbacks: new Map(), initial: new WeakSet() },
+
     // states: init, ready, resize, after
     resize(callback) {
-        if (!_resizeState.listening) {
-            _resizeState.listening = true;
-            _resizeState.width = window.innerWidth;
-            _resizeState.height = window.innerHeight;
+        if (!_event.resizeState.listening) {
+            _event.resizeState.listening = true;
+            _event.resizeState.width = window.innerWidth;
+            _event.resizeState.height = window.innerHeight;
 
-            window.addEventListener("load", (e) => _run(_resizeState.callbacks, "ready", e));
+            window.addEventListener("load", (e) => _event.run(_event.resizeState.callbacks, "ready", e));
 
             window.addEventListener("resize", (e) => {
-                if (_isToolbarResize()) return;
+                if (_event.isToolbarResize()) return;
 
-                _run(_resizeState.callbacks, "resize", e);
+                _event.run(_event.resizeState.callbacks, "resize", e);
 
-                clearTimeout(_resizeState.timer);
-                _resizeState.timer = setTimeout(() => _run(_resizeState.callbacks, "after", e), 300);
+                clearTimeout(_event.resizeState.timer);
+                _event.resizeState.timer = setTimeout(() => _event.run(_event.resizeState.callbacks, "after", e), 300);
             });
         }
 
-        _resizeState.callbacks.add(callback);
+        _event.resizeState.callbacks.add(callback);
 
         callback("init");
         if (document.readyState === "complete") callback("ready");
@@ -45,78 +30,95 @@ export const _event = {
         return () => _event.offResize(callback);
     },
     offResize(callback) {
-        _resizeState.callbacks.delete(callback);
+        _event.resizeState.callbacks.delete(callback);
     },
 
     scroll(callback) {
-        if (!_scrollState.listening) {
-            _scrollState.listening = true;
+        if (!_event.scrollState.listening) {
+            _event.scrollState.listening = true;
 
             window.addEventListener(
                 "scroll",
                 (e) => {
-                    _scrollState.event = e;
-                    if (_scrollState.ticking) return;
+                    _event.scrollState.event = e;
+                    if (_event.scrollState.ticking) return;
 
-                    _scrollState.ticking = true;
+                    _event.scrollState.ticking = true;
                     requestAnimationFrame(() => {
-                        _scrollState.ticking = false;
-                        _run(_scrollState.callbacks, _scrollState.event);
+                        _event.scrollState.ticking = false;
+                        _event.run(_event.scrollState.callbacks, _event.scrollState.event);
                     });
                 },
                 { passive: true }
             );
         }
 
-        _scrollState.callbacks.add(callback);
+        _event.scrollState.callbacks.add(callback);
 
         callback();
 
         return () => _event.offScroll(callback);
     },
     offScroll(callback) {
-        _scrollState.callbacks.delete(callback);
+        _event.scrollState.callbacks.delete(callback);
     },
 
     observeResize(callback, element = document.body) {
-        if (!_observeState.observer) {
-            _observeState.observer = new ResizeObserver((entries) => {
+        if (!_event.observeState.observer) {
+            _event.observeState.observer = new ResizeObserver((entries) => {
                 entries.forEach((entry) => {
-                    if (_observeState.initial.has(entry.target)) {
-                        _observeState.initial.delete(entry.target);
+                    if (_event.observeState.initial.has(entry.target)) {
+                        _event.observeState.initial.delete(entry.target);
                         return;
                     }
 
-                    _run(_observeState.callbacks.get(entry.target) ?? [], entry);
+                    _event.run(_event.observeState.callbacks.get(entry.target) ?? [], entry);
                 });
             });
         }
 
-        if (!_observeState.callbacks.has(element)) {
-            _observeState.callbacks.set(element, new Set());
-            _observeState.initial.add(element);
-            _observeState.observer.observe(element);
+        if (!_event.observeState.callbacks.has(element)) {
+            _event.observeState.callbacks.set(element, new Set());
+            _event.observeState.initial.add(element);
+            _event.observeState.observer.observe(element);
         }
 
-        _observeState.callbacks.get(element).add(callback);
+        _event.observeState.callbacks.get(element).add(callback);
 
         callback();
 
         return () => _event.offObserveResize(callback, element);
     },
     offObserveResize(callback, element = document.body) {
-        const _callbacks = _observeState.callbacks.get(element);
+        const _callbacks = _event.observeState.callbacks.get(element);
         if (!_callbacks) return;
 
         _callbacks.delete(callback);
         if (_callbacks.size) return;
 
-        _observeState.observer.unobserve(element);
-        _observeState.callbacks.delete(element);
-        _observeState.initial.delete(element);
+        _event.observeState.observer.unobserve(element);
+        _event.observeState.callbacks.delete(element);
+        _event.observeState.initial.delete(element);
     },
 
     dispatch(elem, eventName, detail) {
         elem.dispatchEvent(new CustomEvent(eventName, { detail }));
+    },
+
+    run(callbacks, ...args) {
+        callbacks.forEach((callback) => callback(...args));
+    },
+
+    // phone address bar: same width, small height change
+    isToolbarResize() {
+        const _width = window.innerWidth;
+        const _height = window.innerHeight;
+
+        if (window.matchMedia("(pointer: coarse)").matches && _width === _event.resizeState.width && Math.abs(_height - _event.resizeState.height) < _height * 0.25) return true;
+
+        _event.resizeState.width = _width;
+        _event.resizeState.height = _height;
+
+        return false;
     },
 };

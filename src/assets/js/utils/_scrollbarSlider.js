@@ -5,15 +5,13 @@ import { _event } from "./_event";
 // usage: new _scrollbarSlider({ target, events }), target holds .js-scrollbar-track (the scroller, cards inside)
 // optional .js-scrollbar-bar (press or drag to scroll), .js-scrollbar-prev/.js-scrollbar-next; duration (ms), ease for the glide
 // target gets --progress (0 to 1), --thumb-size (0 to 1) and data-scrollable for css; events update (progress), change (index)
-const _easeOut = (t) => 1 - Math.pow(1 - t, 4);
-
 export class _scrollbarSlider extends _emitter {
     constructor(props) {
         super(props.events);
 
         this.target = props.target ?? null;
         this.duration = props.duration ?? 800;
-        this.ease = props.ease ?? _easeOut;
+        this.ease = props.ease ?? _scrollbarSlider.easeOut;
 
         this.el = {};
         this.frame = null;
@@ -249,5 +247,9 @@ export class _scrollbarSlider extends _emitter {
         this.target.style.removeProperty("--progress");
         this.target.style.removeProperty("--thumb-size");
         this.target.removeAttribute("data-scrollable");
+    }
+
+    static easeOut(t) {
+        return 1 - Math.pow(1 - t, 4);
     }
 }
