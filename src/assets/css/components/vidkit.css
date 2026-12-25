@@ -178,13 +178,18 @@
 
     .vidkit-time {
         flex-shrink: 0;
-        padding: 0 0.375rem;
+        padding-right: 0.375rem;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
     }
+    /* as wide as its zeros, so the bar doesn't move with every second */
     .vidkit-time > :first-child {
-        display: inline-block;
-        text-align: right;
+        display: inline-grid;
+    }
+    .vidkit-time > :first-child::after {
+        height: 0;
+        visibility: hidden;
+        content: attr(data-size);
     }
     .vidkit-duration {
         opacity: 0.65;
